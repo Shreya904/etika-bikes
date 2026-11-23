@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -6,6 +7,7 @@ import { locales } from "@/i18n";
 import { Poiret_One } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import "./../globals.css";
 
 const poiretOne = Poiret_One({
   weight: "400",
@@ -17,6 +19,13 @@ const poiretOne = Poiret_One({
 export function generateStaticParams() {
   return locales.map((locale) => ({ lang: locale }));
 }
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://etikabikes.com"),
+  icons: {
+    icon: "/favicon.ico",
+  },
+};
 
 export default async function LocaleLayout({
   children,

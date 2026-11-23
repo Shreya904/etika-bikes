@@ -161,6 +161,11 @@ export const routes = {
     en: "/contact",
     ca: "/contacte",
   },
+  bambooBikeTours: {
+    en: "/bamboo-bike-tours",
+    es: "/tours-bicicleta-bambu",
+    ca: "/tours-bicicleta-bambu",
+  },
 } as const;
 
 /**

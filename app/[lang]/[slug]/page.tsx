@@ -23,6 +23,9 @@ import { TricyclePage } from "./_components/TricyclePage";
 import { CmsBikeDetailPage } from "./_components/CmsBikeDetailPage";
 import { BicyclesPageCms } from "./_components/BicyclesPageCms";
 import { CmsBikeDetailPageCms } from "./_components/CmsBikeDetailPageCms";
+import { BambooBikeToursPage } from "./_components/BambooBikeToursPage";
+import { TourDetailPage } from "./_components/TourDetailPage";
+import { getAllTourSlugParams, getTourBySlug } from "@/lib/tours";
 import {
   fetchBikeBySlug,
   fetchAllBikes,
@@ -73,11 +76,12 @@ const ROUTE_COMPONENTS: Partial<
   pushBike: PushBikePage,
   bmx: BmxPage,
   tricycle: TricyclePage,
+  bambooBikeTours: BambooBikeToursPage,
 };
 
 // ─── Static params: pre-render every locale × slug combination ────────────────
 export async function generateStaticParams() {
-  const base = [...getAllSlugParams(), ...getAllBikeSlugParams()];
+  const base = [...getAllSlugParams(), ...getAllBikeSlugParams(), ...getAllTourSlugParams()];
   try {
     const cmsParams = await getAllCmsBikeSlugsForStaticParams();
     return [...base, ...cmsParams];
@@ -116,6 +120,14 @@ export async function generateMetadata({
       title: `${cmsBike.title[locale] ?? cmsBike.title.en} | Etika Bikes`,
       description:
         cmsBike.shortDescription[locale] ?? cmsBike.shortDescription.en,
+    };
+  }
+
+  const tour = getTourBySlug(slug, locale);
+  if (tour) {
+    return {
+      title: `${tour.title} | Etika Bikes`,
+      description: tour.shortDescription,
     };
   }
 
@@ -293,6 +305,11 @@ export default async function SlugPage({
 
   const locale = lang as Locale;
   const routeKey = resolveSlug(slug, locale);
+
+  const tour = getTourBySlug(slug, locale);
+  if (tour) {
+    return <TourDetailPage locale={locale} tour={tour} />;
+  }
 
   // ── Live CMS listing page ────────────────────────────────────────────────
   if (routeKey === "bicycles") {

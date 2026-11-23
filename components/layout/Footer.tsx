@@ -225,6 +225,16 @@ export function Footer() {
               <ul className="mt-6 space-y-3.5 text-base">
                 <li>
                   <Link
+                    href={getFullPath("bambooBikeTours", locale)}
+                    className="text-gray-300 transition hover:text-white hover:underline"
+                  >
+                    {locale === "es" && "Tours"}
+                    {locale === "en" && "Tours"}
+                    {locale === "ca" && "Tours"}
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href={getFullPath("ourStory", locale)}
                     className="text-gray-300 transition hover:text-white hover:underline"
                   >

@@ -55,14 +55,8 @@ export const mainNavigation: NavItem[] = [
     ],
   },
   {
-    labelKey: "collaborations",
-    route: "collaborations",
-    underConstruction: true,
-  },
-  {
-    labelKey: "blog",
-    route: "blog",
-    underConstruction: true,
+    labelKey: "tours",
+    route: "bambooBikeTours",
   },
   {
     labelKey: "contact",

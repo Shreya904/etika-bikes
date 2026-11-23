@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { type Locale } from "@/i18n";
 import { getFullPath } from "@/lib/routes";
+import { BambooToursShowcase } from "../../components/sections/BambooToursShowcase";
 
 type LocalizedCopy = {
   philosophy: {
@@ -273,7 +274,7 @@ export default async function HomePage({
     <div className="bg-gray-50">
       {/* Hero Carousel */}
       <HeroCarousel />
-
+      <BambooToursShowcase locale={locale} />
       {/* Section 1: Philosophy & Values (Image Left, Text Right) */}
       <section className="bg-white py-20 lg:py-32">
         <Container maxWidth="2xl">
