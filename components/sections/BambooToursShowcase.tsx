@@ -3,6 +3,9 @@ import type { Locale } from "@/i18n";
 import { getFullPath } from "@/lib/routes";
 import { Container } from "@/components/ui/Container";
 import { TourVideoPlayer } from "@/components/sections/TourVideoPlayer";
+import { BambooStalks, ArrowIcon } from "@/components/tours/TourOrnaments";
+import { HomeTourIndex } from "@/components/tours/HomeTourIndex";
+import { getTours } from "@/lib/tours";
 
 type ShowcaseCopy = {
   eyebrow: string;
@@ -142,31 +145,37 @@ const copy: Record<Locale, ShowcaseCopy> = {
 export function BambooToursShowcase({ locale }: { locale: Locale }) {
   const t = copy[locale] ?? copy.en;
   const toursHref = getFullPath("bambooBikeTours", locale);
+  const tours = getTours(locale);
 
   return (
-    <section className="bg-[#f6f3ec] py-20 lg:py-28">
-      <Container maxWidth="2xl">
-        {/* Section Intro */}
-        <div className="max-w-3xl">
-          <p className="inline-flex items-center gap-2 rounded-full border border-[#dfd6c4] bg-white px-4 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#244016]">
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-[#4d8233]"
-            />
-            {t.eyebrow}
-          </p>
-
-          <h2 className="mt-5 text-4xl font-bold leading-tight tracking-tight text-gray-900 sm:text-5xl">
-            {t.title}
-          </h2>
-
-          <p className="mt-5 text-lg leading-relaxed text-gray-700">{t.body}</p>
+    <section className="relative overflow-hidden bg-bamboo-50 py-20 lg:py-32">
+      <BambooStalks className="pointer-events-none absolute -right-6 top-10 hidden h-[34rem] text-bamboo-200 md:block lg:right-6" />
+      <Container maxWidth="2xl" className="relative">
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-16">
+          <div className="tour-reveal lg:col-span-7">
+            <p className="flex items-center gap-4 text-xs uppercase tracking-[0.24em] text-primary-900">
+              <span aria-hidden="true" className="h-px w-12 bg-primary-700" />
+              {t.eyebrow}
+            </p>
+            <h2 className="mt-6 text-5xl leading-[1.08] text-gray-900 sm:text-6xl xl:text-7xl">
+              {t.title}
+            </h2>
+          </div>
+          <div className="tour-reveal lg:col-span-5 lg:pb-3">
+            <p className="text-lg leading-relaxed text-gray-800">{t.body}</p>
+            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+              {t.perks.map((perk) => (
+                <li key={perk} className="flex items-center gap-2 text-sm text-secondary-700">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary-600" />
+                  {perk}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
-        {/* Main Split: Expandable YouTube Video + Updated Route Panel */}
-        <div className="mt-10 grid grid-cols-1 gap-6 lg:mt-12 lg:grid-cols-12 lg:items-stretch lg:gap-8">
-          {/* Left: Expandable Video Thumbnail */}
-          <div className="lg:col-span-7">
+        <div className="mt-14 grid grid-cols-1 gap-6 lg:mt-20 lg:grid-cols-12 lg:gap-0">
+          <div className="tour-reveal lg:col-start-1 lg:col-end-9 lg:row-start-1 lg:h-[36rem]">
             <TourVideoPlayer
               thumbnailSrc="/assets/tours/tour.jpg"
               alt={t.video.alt}
@@ -174,55 +183,37 @@ export function BambooToursShowcase({ locale }: { locale: Locale }) {
               caption={t.video.caption}
               closeLabel={t.video.closeLabel}
               iframeTitle={t.video.iframeTitle}
+              className="rounded-[2rem] rounded-tl-[5rem] border-0 shadow-none sm:rounded-tl-[9rem] lg:rounded-br-[5rem]"
             />
           </div>
 
-          {/* Right: Curated Tour Styles & CTA Panel */}
-          <div className="flex flex-col justify-between rounded-2xl border border-[#dfd6c4] bg-white p-6 shadow-xs sm:p-8 lg:col-span-5">
+          <div className="tour-reveal relative z-10 rounded-[2rem] rounded-br-[4rem] bg-white p-6 shadow-[0_30px_60px_-30px_rgba(49,39,26,0.35)] sm:p-9 lg:col-start-8 lg:col-end-13 lg:row-start-1 lg:mt-24 lg:self-start">
             <div>
               {/* Header Row */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-4">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#244016]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs uppercase tracking-[0.2em] text-primary-900">
                   {t.routesLabel}
                 </p>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eef5e9] px-3 py-1 text-xs font-semibold text-[#244016]">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-[#4d8233]"
-                  />
+                <span className="inline-flex items-center gap-2 text-xs text-secondary-700">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary-600" />
                   {t.note}
                 </span>
               </div>
 
-              {/* Quick Experience Perks */}
-              <div className="mt-4 flex flex-wrap gap-2">
-                {t.perks.map((perk) => (
-                  <span
-                    key={perk}
-                    className="rounded-lg bg-[#f6f3ec] px-3 py-1 text-xs font-semibold text-gray-800"
-                  >
-                    {perk}
-                  </span>
-                ))}
-              </div>
-
-              {/* Route Style Cards */}
-              <ul className="mt-5 space-y-2.5">
+              <ul className="mt-5 border-t border-bamboo-200">
                 {t.routes.map((route) => (
-                  <li key={route.label}>
+                  <li key={route.label} className="border-b border-bamboo-200">
                     <Link
                       href={toursHref}
-                      className="group/route flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-[#fafaf7] px-4 py-3.5 transition-all hover:border-[#4d8233] hover:bg-[#f4f8f1]"
+                      className="group/route grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 transition-[padding] duration-300 hover:pl-2"
                     >
-                      <div className="min-w-0">
-                        <p className="font-bold text-gray-900 transition-colors group-hover/route:text-[#2f521e]">
+                      <span className="block min-w-0">
+                        <span className="block text-lg text-gray-900 transition-colors group-hover/route:text-primary-800">
                           {route.label}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-gray-600">
-                          {route.detail}
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#2f521e] ring-1 ring-gray-200 transition-colors group-hover/route:bg-[#2f521e] group-hover/route:text-white group-hover/route:ring-[#2f521e]">
+                        </span>
+                        <span className="mt-0.5 block text-sm text-gray-700">{route.detail}</span>
+                      </span>
+                      <span className="tour-numeral shrink-0 text-2xl transition-colors group-hover/route:text-primary-700">
                         {route.meta}
                       </span>
                     </Link>
@@ -231,28 +222,23 @@ export function BambooToursShowcase({ locale }: { locale: Locale }) {
               </ul>
             </div>
 
-            {/* Primary CTA */}
-            <div className="mt-7 pt-1">
-              <Link
-                href={toursHref}
-                className="group/cta inline-flex w-full items-center justify-center gap-3 rounded-xl bg-[#4d8233] px-6 py-4 text-base font-semibold text-white! transition-all hover:bg-[#2f521e] hover:shadow-md"
-              >
-                <span className="text-white! text-white">{t.cta}</span>
-                <svg
-                  className="h-5 w-5 transition-transform duration-200 group-hover/cta:translate-x-1"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </Link>
-            </div>
           </div>
+        </div>
+
+        <div className="mt-20 lg:mt-32">
+          <HomeTourIndex tours={tours} locale={locale} label={t.title} />
+        </div>
+
+        <div className="mt-12 flex justify-center lg:mt-20 lg:justify-end">
+          <Link
+            href={toursHref}
+            className="group/cta inline-flex items-center gap-5 rounded-full bg-primary-800 py-3 pl-8 pr-3 text-base transition-colors hover:bg-primary-900"
+          >
+            <span className="text-white">{t.cta}</span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white transition-transform duration-300 group-hover/cta:translate-x-1">
+              <ArrowIcon className="h-5 w-5 text-primary-800" />
+            </span>
+          </Link>
         </div>
       </Container>
     </section>

@@ -1,0 +1,107 @@
+[
+ {
+  "capability": "code",
+  "source": "Next.js App Router archive (app/ folder only; no package.json, i18n config, messages or public files)",
+  "outcome": "migrate to TanStack Start",
+  "status": "verified",
+  "next_action": "Unreachable EbikeUrbanPage component was not ported (no route used it)."
+ },
+ {
+  "capability": "schema",
+  "source": "none (no application database in the source)",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": ""
+ },
+ {
+  "capability": "records",
+  "source": "none; bicycle catalogue lives in the external CMS",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": ""
+ },
+ {
+  "capability": "auth identities",
+  "source": "none (no sign-in in the source)",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": ""
+ },
+ {
+  "capability": "authorization",
+  "source": "none",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": ""
+ },
+ {
+  "capability": "uploaded file bytes",
+  "source": "public/ folder absent from archive; recovered from https://etikabikes.com",
+  "outcome": "migrate to Lovable CDN assets",
+  "status": "pending",
+  "next_action": "55 files recovered from the live site and stored as CDN assets. Still needed from the user: /assets/tours/* (9 photos), /assets/BMX/* (3), /assets/Push-bike/IMG_20251207_105148.jpg and IMG_20251207_105214.jpg."
+ },
+ {
+  "capability": "translations",
+  "source": "next-intl messages supplied by the user (en/es/ca)",
+  "outcome": "migrate",
+  "status": "verified",
+  "next_action": ""
+ },
+ {
+  "capability": "external providers",
+  "source": "external CMS API (CMS_API_BASE_URL) for bicycles and contact submissions",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "CMS at http://72.145.2.103:4000/api could not be reached from the build sandbox, so bicycle list/detail pages are unverified. A bare IP address over http is unlikely to be reachable from the published site; an https domain name for the CMS is needed."
+ },
+ {
+  "capability": "public endpoints",
+  "source": "POST /api/contact-submissions (proxy to CMS)",
+  "outcome": "preserve at the same path",
+  "status": "pending",
+  "next_action": "Validation responses verified (consent, required fields, locale). Forwarding to the CMS is unverified because the CMS was unreachable."
+ },
+ {
+  "capability": "callbacks",
+  "source": "none",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": ""
+ },
+ {
+  "capability": "webhooks",
+  "source": "none",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": ""
+ },
+ {
+  "capability": "schedules",
+  "source": "none",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": ""
+ },
+ {
+  "capability": "secrets",
+  "source": "CMS_API_BASE_URL / NEXT_PUBLIC_CMS_API_BASE_URL (public URL, not a secret)",
+  "outcome": "default taken from the live site, overridable with CMS_API_BASE_URL",
+  "status": "verified",
+  "next_action": "Set CMS_API_BASE_URL to override the default."
+ },
+ {
+  "capability": "cutover",
+  "source": "etikabikes.com domain",
+  "outcome": "pending user decision",
+  "status": "pending",
+  "next_action": "connect the domain after publishing"
+ },
+ {
+  "capability": "verification",
+  "source": "",
+  "outcome": "",
+  "status": "pending",
+  "next_action": "Verified: typecheck, unit tests, home/tours/contact/philosophy/FAQ pages, language switching, 404s. Pending: CMS-backed pages and a real contact submission."
+ }
+]

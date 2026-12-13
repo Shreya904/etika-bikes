@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Container } from "@/components/ui/Container";
 import { HeroCarousel } from "@/components/sections/HeroCarousel";
 import Link from "next/link";
@@ -5,6 +6,8 @@ import Image from "next/image";
 import { type Locale } from "@/i18n";
 import { getFullPath } from "@/lib/routes";
 import { BambooToursShowcase } from "../../components/sections/BambooToursShowcase";
+import { FrameLines, NodeDot, NodeRule, WheelRings } from "@/components/decor/BikeDecor";
+import { ArrowIcon } from "@/components/tours/TourOrnaments";
 
 type LocalizedCopy = {
   philosophy: {
@@ -271,16 +274,37 @@ export default async function HomePage({
   const t = copy[locale] ?? copy.en;
 
   return (
-    <div className="bg-gray-50">
+    <div className="overflow-x-clip bg-white">
       {/* Hero Carousel */}
       <HeroCarousel />
       <BambooToursShowcase locale={locale} />
       {/* Section 1: Philosophy & Values (Image Left, Text Right) */}
-      <section className="bg-white py-20 lg:py-32">
+      <section className="relative bg-white py-24 lg:py-36">
         <Container maxWidth="2xl">
-          <div className="grid grid-cols-1 items-center gap-16 lg:grid-cols-2 lg:gap-24">
-            <div className="order-2 lg:order-1">
-              <div className="aspect-4/3 overflow-hidden rounded-2xl">
+          <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-20">
+            <div className="tour-reveal order-1 lg:col-span-5 lg:order-2">
+              <h2 className="text-5xl leading-[1.05] text-primary-800 lg:text-6xl">
+                {t.philosophy.title}
+              </h2>
+              <p className="mt-8 text-lg leading-relaxed text-gray-800">{t.philosophy.body1}</p>
+              <p className="mt-4 text-lg leading-relaxed text-gray-800">{t.philosophy.body2}</p>
+              <ul className="mt-10 border-t border-bamboo-300">
+                {t.philosophy.bullets.map((bullet) => (
+                  <li
+                    key={bullet.label}
+                    className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-4 border-b border-bamboo-300 py-4"
+                  >
+                    <NodeDot />
+                    <p className="text-base text-gray-800">
+                      <span className="text-primary-800">{bullet.label}</span> {bullet.text}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="relative lg:order-1 lg:col-span-7">
+              <WheelRings className="wheel-spin pointer-events-none absolute -bottom-14 -left-14 hidden h-64 w-64 text-bamboo-300 sm:block lg:-bottom-20 lg:-left-20 lg:h-80 lg:w-80" />
+              <div className="mask-reveal relative aspect-4/3 overflow-hidden rounded-[2rem] rounded-tr-[6rem] bg-bamboo-100 lg:rounded-tr-[12rem]">
                 <Image
                   src="/assets/E-bike.jpg"
                   alt={t.philosophy.imageAlt}
@@ -290,54 +314,33 @@ export default async function HomePage({
                 />
               </div>
             </div>
-            <div className="order-1 lg:order-2">
-              <h2 className="text-4xl font-bold text-primary-800 lg:text-5xl">
-                {t.philosophy.title}
-              </h2>
-              <p className="mt-6 text-lg text-gray-600">{t.philosophy.body1}</p>
-              <p className="mt-4 text-lg text-gray-600">{t.philosophy.body2}</p>
-              <div className="mt-8 space-y-4">
-                {t.philosophy.bullets.map((bullet) => (
-                  <div key={bullet.label} className="flex items-start gap-3">
-                    <div className="mt-1.5 h-2 w-2 rounded-full bg-primary-600"></div>
-                    <p className="text-gray-700">
-                      <span className="font-semibold text-primary-800">
-                        {bullet.label}
-                      </span>{" "}
-                      {bullet.text}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
         </Container>
       </section>
 
       {/* Section 2: Why Bamboo (Text Left, Image Right) */}
-      <section className="bg-primary-50 py-20 lg:py-32">
+      <section className="relative overflow-hidden bg-primary-50 py-20 lg:py-28">
         <Container maxWidth="2xl">
-          <div className="grid grid-cols-1 items-center gap-16 lg:grid-cols-2 lg:gap-24">
-            <div>
-              <h2 className="text-4xl font-bold text-primary-800 lg:text-5xl">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="tour-reveal rounded-[2rem] rounded-tl-[4rem] bg-white p-7 shadow-[0_30px_60px_-30px_rgba(49,39,26,0.35)] sm:p-12 lg:col-span-6 lg:rounded-tl-[6rem] lg:p-14">
+              <h2 className="text-4xl leading-[1.08] text-primary-800 sm:text-5xl">
                 {t.bamboo.title}
               </h2>
-              <p className="mt-6 text-xl font-medium text-primary-700">
+              <p className="mt-5 text-xl text-primary-700">
                 {t.bamboo.subtitle}
               </p>
               <div className="mt-8 space-y-6">
                 {t.bamboo.items.map((item) => (
                   <div key={item.title}>
-                    <h3 className="text-lg font-semibold text-primary-800">
+                    <h3 className="text-xl leading-snug text-primary-800">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-gray-700">{item.text}</p>
+                    <p className="mt-2 text-base leading-relaxed text-gray-800">{item.text}</p>
                   </div>
                 ))}
               </div>
             </div>
-            <div>
-              <div className="aspect-4/3 overflow-hidden rounded-2xl">
+            <div className="mask-reveal relative aspect-[4/5] overflow-hidden rounded-[2rem] rounded-br-[6rem] bg-bamboo-100 lg:col-span-6 lg:rounded-br-[10rem]">
                 <Image
                   src="/assets/Bamboo forest.jpg"
                   alt={t.bamboo.imageAlt}
@@ -345,18 +348,22 @@ export default async function HomePage({
                   height={600}
                   className="h-full w-full object-cover"
                 />
-              </div>
             </div>
           </div>
         </Container>
       </section>
 
       {/* Section 3: Local Production & Craftsmanship (Image Left, Text Right) */}
-      <section className="bg-white py-20 lg:py-32">
-        <Container maxWidth="2xl">
-          <div className="grid grid-cols-1 items-center gap-16 lg:grid-cols-2 lg:gap-24">
-            <div className="order-2 lg:order-1">
-              <div className="aspect-4/3 overflow-hidden rounded-2xl">
+      <section className="relative overflow-hidden bg-white py-24 lg:py-36">
+        <FrameLines className="pointer-events-none absolute -left-24 top-16 hidden w-[38rem] text-bamboo-100 lg:block" />
+        <Container maxWidth="2xl" className="relative">
+          <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-20">
+            <div className="tour-reveal relative order-2 lg:order-2 lg:col-span-7">
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 translate-x-4 translate-y-4 rounded-[2rem] rounded-bl-[6rem] bg-bamboo-200 lg:translate-x-6 lg:translate-y-6 lg:rounded-bl-[12rem]"
+              />
+              <div className="mask-reveal relative aspect-4/3 overflow-hidden rounded-[2rem] rounded-bl-[6rem] bg-bamboo-100 lg:rounded-bl-[12rem]">
                 <Image
                   src="/assets/Handmade.png"
                   alt={t.craftsmanship.imageAlt}
@@ -366,20 +373,21 @@ export default async function HomePage({
                 />
               </div>
             </div>
-            <div className="order-1 lg:order-2">
-              <h2 className="text-4xl font-bold text-primary-800 lg:text-5xl">
+            <div className="tour-reveal order-1 lg:order-1 lg:col-span-5">
+              <h2 className="text-5xl leading-[1.05] text-primary-800 lg:text-6xl">
                 {t.craftsmanship.title}
               </h2>
-              <p className="mt-6 text-lg text-gray-600">
+              <p className="mt-8 text-lg leading-relaxed text-gray-800">
                 {t.craftsmanship.body1}
               </p>
-              <p className="mt-4 text-lg text-gray-600">
+              <p className="mt-4 text-lg leading-relaxed text-gray-800">
                 {t.craftsmanship.body2}
               </p>
               <div className="mt-8">
+                <NodeRule className="mb-6" />
                 <div className="grid grid-cols-2 gap-8">
                   <div className="text-center">
-                    <div className="text-3xl font-bold text-primary-800">
+                    <div className="text-4xl text-primary-800">
                       90%
                     </div>
                     <div className="text-sm text-gray-600">
@@ -387,7 +395,7 @@ export default async function HomePage({
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="text-3xl font-bold text-primary-800">
+                    <div className="text-4xl text-primary-800">
                       100%
                     </div>
                     <div className="text-sm text-gray-600">
@@ -395,7 +403,7 @@ export default async function HomePage({
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="text-3xl font-bold text-primary-800">
+                    <div className="text-4xl text-primary-800">
                       35%
                     </div>
                     <div className="text-sm text-gray-600">
@@ -403,7 +411,7 @@ export default async function HomePage({
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="text-3xl font-bold text-primary-800">
+                    <div className="text-4xl text-primary-800">
                       Infinity
                     </div>
                     <div className="text-sm text-gray-600">
@@ -419,75 +427,78 @@ export default async function HomePage({
 
       {/* Massive Video Section */}
       <section
-        className="min-h-screen flex items-center py-24 lg:py-32"
-        style={{ backgroundColor: "#4d8233" }}
+        className="relative isolate overflow-hidden bg-secondary-800 py-16 lg:py-24"
       >
-        <Container maxWidth="2xl" className="w-full">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-white lg:text-6xl">
-              {t.video.title}
-            </h2>
-            <p className="mt-6 text-xl text-white lg:text-2xl">
-              {t.video.subtitle}
-            </p>
-          </div>
-          <div className="aspect-video w-full max-w-5xl mx-auto overflow-hidden rounded-2xl bg-black shadow-2xl">
-            <iframe
-              src="https://www.youtube.com/embed/9R1uogyvcH8?autoplay=0&mute=0&controls=1&showinfo=0&rel=0"
-              title={t.video.iframeTitle}
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="h-full w-full"
-            />
+        <WheelRings className="wheel-spin pointer-events-none absolute -bottom-40 -left-40 -z-10 h-[26rem] w-[26rem] text-secondary-600 lg:-bottom-56 lg:-left-48 lg:h-[36rem] lg:w-[36rem]" />
+        <Container maxWidth="2xl">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-16">
+            <div className="tour-reveal lg:col-span-4">
+              <h2 className="text-balance text-4xl leading-[1.08] text-white sm:text-5xl xl:text-6xl">
+                {t.video.title}
+              </h2>
+              <p className="mt-6 text-lg leading-relaxed text-white sm:text-xl">
+                {t.video.subtitle}
+              </p>
+            </div>
+            <div className="tour-reveal aspect-video w-full overflow-hidden rounded-[1.5rem] rounded-tl-[4rem] bg-black shadow-2xl lg:col-span-8 lg:rounded-[2rem] lg:rounded-tl-[6rem]">
+              <iframe
+                src="https://www.youtube.com/embed/9R1uogyvcH8?autoplay=0&mute=0&controls=1&showinfo=0&rel=0"
+                title={t.video.iframeTitle}
+                frameBorder="0"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full"
+              />
+            </div>
           </div>
         </Container>
       </section>
 
-      {/* Spacer between video and CTA */}
-      <div className="h-20 bg-white"></div>
-
       {/* CTA Section */}
-      <section className="bg-primary-800 py-16">
-        <div className="px-8 py-0 lg:px-16">
-          <div className="mx-auto max-w-4xl text-center">
-            <h2 className="text-4xl font-bold text-white lg:text-5xl">
+      <section className="bg-bamboo-100 pt-20 lg:pt-28">
+        <Container maxWidth="2xl">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-20">
+            <h2 className="tour-reveal text-5xl leading-[1.04] text-primary-900 sm:text-6xl lg:col-span-7 lg:text-7xl xl:text-8xl">
               {t.cta.title}
             </h2>
-            <p className="mx-auto mt-6 max-w-3xl text-xl text-primary-200">
-              {t.cta.subtitle}
-            </p>
-            <div className="mt-10 flex flex-col gap-6 sm:flex-row sm:justify-center">
+            <div className="tour-reveal lg:col-span-5">
+              <p className="text-xl leading-relaxed text-gray-900">{t.cta.subtitle}</p>
+              <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
               <Link
                 href={getFullPath("selfBuildWorkshop", locale)}
-                className="inline-flex items-center justify-center rounded-xl bg-white px-8 py-4 text-lg font-semibold text-primary-800 transition-all hover:bg-primary-50 hover:shadow-lg"
+                  className="group/cta inline-flex items-center justify-between gap-5 rounded-full bg-primary-800 py-2.5 pl-8 pr-2.5 text-lg transition-colors hover:bg-primary-900"
               >
-                {t.cta.workshop}
+                  <span className="text-white">{t.cta.workshop}</span>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white transition-transform duration-300 group-hover/cta:translate-x-1">
+                    <ArrowIcon className="h-5 w-5 text-primary-800" />
+                  </span>
               </Link>
               <Link
                 href={getFullPath("customBikes", locale)}
-                className="inline-flex items-center justify-center rounded-xl border-2 border-white px-8 py-4 text-lg font-semibold text-white transition-all hover:bg-white hover:text-primary-800"
+                  className="inline-flex items-center justify-center rounded-full border border-primary-800 bg-bamboo-50 px-8 py-4 text-lg text-primary-900 transition-colors hover:bg-white"
               >
                 {t.cta.custom}
               </Link>
-            </div>
-            <div className="mt-8 text-center">
-              <p className="text-primary-300">
+              </div>
+              <p className="mt-8 text-base text-gray-800">
                 {t.cta.questionsPrefix}{" "}
                 <Link
                   href={getFullPath("contact", locale)}
-                  className="underline hover:text-white"
+                  className="text-primary-800 underline underline-offset-4 hover:text-primary-900"
                 >
                   {t.cta.contact}
                 </Link>
               </p>
             </div>
           </div>
-        </div>
+          <div className="mt-14 lg:mt-10">
+            <FrameLines className="-mb-1 ml-auto w-48 text-bamboo-400 sm:w-60 lg:-mb-1.5 lg:w-72" />
+            <NodeRule />
+          </div>
+        </Container>
+        <div aria-hidden="true" className="h-10 lg:h-14" />
       </section>
-
-      {/* Spacer to separate from footer */}
-      <div className="h-12 bg-white"></div>
     </div>
   );
 }

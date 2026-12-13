@@ -3,159 +3,152 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { type Locale } from "@/i18n";
 import { mainNavigation, type NavItem } from "@/lib/navigation";
-import { getFullPath } from "@/lib/routes";
+import { getFullPath, type routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+
+type RouteKey = keyof typeof routes;
+
+const stripSlash = (path: string) => (path.length > 1 ? path.replace(/\/$/, "") : path);
+
+export function isNavItemActive(item: NavItem, locale: Locale, pathname: string): boolean {
+  if (item.children?.some((child) => isNavItemActive(child, locale, pathname))) return true;
+  if (item.children?.length) return false;
+  return stripSlash(getFullPath(item.route as RouteKey, locale)) === stripSlash(pathname);
+}
 
 export function Navigation() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const t = useTranslations("nav");
   const params = useParams();
+  const pathname = usePathname();
   const locale = params.lang as Locale;
 
-  const handleMouseEnter = (labelKey: string) => {
-    setOpenMenu(labelKey);
-  };
+  const label = (item: NavItem) => (
+    <>
+      {t(item.labelKey)}
+      {item.underConstruction && (
+        <span className="ml-2 text-xs text-gray-500">({t("underConstruction")})</span>
+      )}
+    </>
+  );
 
-  const handleMouseLeave = () => {
-    setOpenMenu(null);
-  };
+  const renderItems = (items: NavItem[], level = 0) => (
+    <ul className={cn(level > 0 && "ml-4 border-l border-bamboo-200")}>
+      {items.map((item) => {
+        const active = isNavItemActive(item, locale, pathname);
+        return (
+          <li key={item.labelKey}>
+            <Link
+              href={getFullPath(item.route as RouteKey, locale)}
+              onClick={() => setOpenMenu(null)}
+              aria-current={active && !item.children?.length ? "page" : undefined}
+              className={cn(
+                "group/item flex items-center gap-3 px-5 py-3 text-sm transition-colors hover:bg-bamboo-50 focus-visible:bg-bamboo-50 focus-visible:outline-none",
+                active ? "text-primary-700" : "text-gray-800 hover:text-primary-700",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "h-2 w-2 shrink-0 rounded-full border border-primary-600 transition-colors group-hover/item:bg-primary-600",
+                  active && "bg-primary-600",
+                )}
+              />
+              <span>{label(item)}</span>
+            </Link>
+            {item.children?.length ? renderItems(item.children, level + 1) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
 
-  const renderDropdown = (items: NavItem[]) => {
-    return (
-      <div className="absolute left-0 top-full z-50 w-64 pt-2">
-        <div className="overflow-hidden rounded-xl border border-bamboo-200/60 bg-white shadow-xl">
-          <div className="bg-bamboo-50/50 py-1.5">
-            {items.map((item) => {
-              const hasChildren = item.children && item.children.length > 0;
-
-              return (
-                <div key={item.labelKey} className="relative">
-                  {hasChildren ? (
-                    <div className="group/nested">
-                      <div className="flex items-center justify-between px-4 py-2.5 text-sm text-gray-800 transition-colors hover:bg-bamboo-100/80">
-                        <Link
-                          href={getFullPath(
-                            item.route as keyof typeof import("@/lib/routes").routes,
-                            locale,
-                          )}
-                          className="flex-1 font-medium"
-                        >
-                          {t(item.labelKey)}
-                          {item.underConstruction && (
-                            <span className="ml-2 text-xs font-normal text-gray-500">
-                              ({t("underConstruction")})
-                            </span>
-                          )}
-                        </Link>
-                        <svg
-                          className="h-3.5 w-3.5 text-gray-500"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 5l7 7-7 7"
-                          />
-                        </svg>
-                      </div>
-                      <div className="invisible absolute left-full top-0 pl-1 opacity-0 transition-all group-hover/nested:visible group-hover/nested:opacity-100">
-                        {renderDropdown(item.children!)}
-                      </div>
-                    </div>
-                  ) : (
-                    <Link
-                      href={getFullPath(
-                        item.route as keyof typeof import("@/lib/routes").routes,
-                        locale,
-                      )}
-                      className="block px-4 py-2.5 text-sm text-gray-700 transition-colors hover:bg-bamboo-100/80 hover:text-gray-900"
-                    >
-                      {t(item.labelKey)}
-                      {item.underConstruction && (
-                        <span className="ml-2 text-xs text-gray-500">
-                          ({t("underConstruction")})
-                        </span>
-                      )}
-                    </Link>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+  const linkClass = (active: boolean, open = false) =>
+    cn(
+      "group/top relative flex cursor-pointer items-center gap-1.5 px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700 xl:px-4",
+      active || open ? "text-primary-700" : "text-gray-800 hover:text-primary-700",
     );
-  };
+
+  const underline = (active: boolean, open = false) => (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "absolute inset-x-3 -bottom-0.5 h-[2px] origin-left rounded-full bg-primary-600 transition-transform duration-300 xl:inset-x-4",
+        active || open ? "scale-x-100" : "scale-x-0 group-hover/top:scale-x-100",
+      )}
+    />
+  );
 
   return (
     <nav className="hidden lg:block">
       <ul className="flex items-center gap-1">
         {mainNavigation.map((item) => {
-          const hasChildren = item.children && item.children.length > 0;
+          const hasChildren = Boolean(item.children?.length);
           const isOpen = openMenu === item.labelKey;
+          const active = isNavItemActive(item, locale, pathname);
+
+          if (!hasChildren) {
+            return (
+              <li key={item.labelKey}>
+                <Link
+                  href={getFullPath(item.route as RouteKey, locale)}
+                  aria-current={active ? "page" : undefined}
+                  className={linkClass(active)}
+                >
+                  {t(item.labelKey)}
+                  {item.underConstruction && <span className="ml-1 text-xs text-bamboo-400">*</span>}
+                  {underline(active)}
+                </Link>
+              </li>
+            );
+          }
 
           return (
             <li
               key={item.labelKey}
               className="relative"
-              onMouseEnter={() =>
-                hasChildren && handleMouseEnter(item.labelKey)
-              }
-              onMouseLeave={handleMouseLeave}
+              onMouseEnter={() => setOpenMenu(item.labelKey)}
+              onMouseLeave={() => setOpenMenu(null)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setOpenMenu(null);
+              }}
             >
-              {hasChildren ? (
-                <>
-                  <button
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all",
-                      isOpen
-                        ? "bg-bamboo-50 text-primary-700"
-                        : "text-gray-700 hover:bg-bamboo-50/50 hover:text-primary-700",
-                    )}
-                  >
-                    {t(item.labelKey)}
-                    {item.underConstruction && (
-                      <span className="text-xs text-bamboo-400">*</span>
-                    )}
-                    <svg
-                      className={cn(
-                        "h-3.5 w-3.5 transition-transform",
-                        isOpen && "rotate-180",
-                      )}
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </button>
-                  {isOpen && item.children && renderDropdown(item.children)}
-                </>
-              ) : (
-                <Link
-                  href={getFullPath(
-                    item.route as keyof typeof import("@/lib/routes").routes,
-                    locale,
-                  )}
-                  className="block rounded-lg px-4 py-2 text-sm font-medium text-gray-700 transition-all hover:bg-bamboo-50/50 hover:text-primary-700"
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-haspopup="true"
+                onClick={() => setOpenMenu(isOpen ? null : item.labelKey)}
+                className={linkClass(active, isOpen)}
+              >
+                {t(item.labelKey)}
+                {item.underConstruction && <span className="text-xs text-bamboo-400">*</span>}
+                <svg
+                  className={cn("h-3.5 w-3.5 transition-transform duration-300", isOpen && "rotate-180")}
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
                 >
-                  {t(item.labelKey)}
-                  {item.underConstruction && (
-                    <span className="ml-1 text-xs text-bamboo-400">*</span>
-                  )}
-                </Link>
-              )}
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 9l-7 7-7-7" />
+                </svg>
+                {underline(active, isOpen)}
+              </button>
+              <div
+                className={cn(
+                  "absolute left-0 top-full z-50 w-72 pt-3 transition-[opacity,transform,visibility] duration-200 ease-out",
+                  isOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0",
+                )}
+              >
+                <div className="overflow-hidden rounded-2xl rounded-tl-none border border-bamboo-200 bg-white py-2 shadow-[0_24px_50px_-24px_rgba(49,39,26,0.45)]">
+                  {item.children && renderItems(item.children)}
+                </div>
+              </div>
             </li>
           );
         })}

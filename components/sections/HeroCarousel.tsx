@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { type Locale } from "@/i18n";
 import { getFullPath } from "@/lib/routes";
+import { WheelRings } from "@/components/decor/BikeDecor";
+import { ArrowIcon } from "@/components/tours/TourOrnaments";
+import { Container } from "@/components/ui/Container";
 
 const slides = [
   {
@@ -122,170 +125,160 @@ const copy: Record<
 export function HeroCarousel() {
   const [current, setCurrent] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const [transitioning, setTransitioning] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [wanted, setWanted] = useState<ReadonlySet<number>>(() => new Set([0]));
 
   const params = useParams();
   const locale = (params.lang as Locale) ?? "en";
   const c = copy[locale] ?? copy.en;
 
-  const goTo = useCallback(
-    (index: number) => {
-      if (transitioning || index === current) return;
-      setTransitioning(true);
-      setTimeout(() => {
-        setCurrent(index);
-        setTransitioning(false);
-      }, 400);
-    },
-    [current, transitioning],
+  const goTo = useCallback((index: number) => setCurrent(index), []);
+  const next = useCallback(() => setCurrent((value) => (value + 1) % slides.length), []);
+  const prev = useCallback(
+    () => setCurrent((value) => (value - 1 + slides.length) % slides.length),
+    [],
   );
 
-  const next = useCallback(() => {
-    goTo((current + 1) % slides.length);
-  }, [current, goTo]);
-
-  const prev = useCallback(() => {
-    goTo((current - 1 + slides.length) % slides.length);
-  }, [current, goTo]);
+  useEffect(() => {
+    setWanted((seen) => {
+      const upNext = (current + 1) % slides.length;
+      if (seen.has(current) && seen.has(upNext)) return seen;
+      return new Set([...seen, current, upNext]);
+    });
+  }, [current]);
 
   useEffect(() => {
-    if (isHovered) return;
+    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  useEffect(() => {
+    if (!playing || isHovered) return;
     const timer = setInterval(next, 5500);
     return () => clearInterval(timer);
-  }, [isHovered, next]);
+  }, [playing, isHovered, next]);
 
   const slide = c.slides[current];
+  if (!slide) return null;
+
+  const roundButton =
+    "flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-primary-600 transition-colors hover:border-white hover:bg-primary-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
   return (
     <section
-      className="relative h-[82vh] min-h-150 w-full overflow-hidden"
+      className="relative isolate overflow-hidden rounded-bl-[3.5rem] bg-primary-900 lg:rounded-bl-[7rem]"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Images */}
-      {slides.map((s, i) => (
-        <div
-          key={s.id}
-          className={`absolute inset-0 transition-opacity duration-700 ${
-            i === current ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          <Image
-            src={s.image}
-            alt={s.alt}
-            fill
-            priority={i === 0}
-            className="object-cover"
-            sizes="100vw"
-          />
-        </div>
-      ))}
-
-      {/* Gradient overlay — heavy at bottom for text legibility, light at top for header */}
-      <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-black/20" />
-      {/* Extra left vignette for text contrast */}
-      <div className="absolute inset-0 bg-linear-to-r from-black/50 via-transparent to-transparent" />
-
-      {/* Content */}
-      <div
-        className={`absolute inset-0 flex flex-col justify-end pb-24 pl-8 pr-8 sm:pl-16 lg:pl-24 transition-opacity duration-400 ${
-          transitioning ? "opacity-0" : "opacity-100"
-        }`}
-      >
-        {/* Slide counter + eyebrow */}
-        <div className="mb-6 flex items-center gap-4">
-          <span className="h-px w-10 bg-bamboo-300" />
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-bamboo-300">
-            {slide.eyebrow}
-          </span>
-        </div>
-
-        {/* Headline */}
-        <h1 className="max-w-2xl whitespace-pre-line text-4xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-6xl xl:text-7xl">
-          {slide.headline}
-        </h1>
-
-        {/* Sub */}
-        <p className="mt-6 max-w-md text-base leading-relaxed text-white sm:text-lg">
-          {slide.sub}
-        </p>
-
-        {/* CTAs */}
-        <div className="mt-10 flex flex-wrap gap-4">
-          <Link
-            href={getFullPath("creations", locale)}
-            className="rounded-full bg-primary-600 px-7 py-3 text-sm font-semibold text-white transition-all hover:bg-primary-500 hover:shadow-lg hover:shadow-primary-900/40"
+      <div className="relative h-[42svh] min-h-72 overflow-hidden rounded-bl-[5rem] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[54%] lg:rounded-bl-[15rem]">
+        {slides.map((s, index) => (
+          <div
+            key={s.id}
+            className={`absolute inset-0 transition-opacity duration-1000 ${
+              index === current ? "opacity-100" : "opacity-0"
+            }`}
           >
-            {c.cta1}
-          </Link>
-          <Link
-            href={getFullPath("workshop", locale)}
-            className="rounded-full border border-white/50 bg-white/10 px-7 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:border-white/80 hover:bg-white/20"
-          >
-            {c.cta2}
-          </Link>
-        </div>
+            {wanted.has(index) && (
+              <Image
+                src={s.image}
+                alt={s.alt}
+                fill
+                priority={index === 0}
+                className={`object-cover transition-transform duration-[7000ms] ease-out motion-reduce:transition-none ${
+                  index === current ? "scale-100" : "scale-110"
+                }`}
+                sizes="(max-width: 1024px) 100vw, 54vw"
+              />
+            )}
+          </div>
+        ))}
       </div>
 
-      {/* Arrow controls */}
-      <button
-        onClick={prev}
-        aria-label="Previous slide"
-        className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full border border-white/20 bg-black/20 p-3 text-white backdrop-blur-sm transition hover:bg-black/40 sm:left-6 lg:left-10"
-      >
-        <svg
-          className="size-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M15 19l-7-7 7-7"
-          />
-        </svg>
-      </button>
-      <button
-        onClick={next}
-        aria-label="Next slide"
-        className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full border border-white/20 bg-black/20 p-3 text-white backdrop-blur-sm transition hover:bg-black/40 sm:right-6 lg:right-10"
-      >
-        <svg
-          className="size-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
-      </button>
+      <WheelRings className="wheel-spin pointer-events-none absolute -bottom-44 left-[60%] hidden h-[24rem] w-[24rem] -translate-x-1/2 text-bamboo-200 opacity-70 lg:block" />
 
-      {/* Dot indicators + slide count */}
-      <div className="absolute bottom-8 right-8 flex flex-col items-end gap-4 sm:right-16 lg:right-24">
-        {/* Count */}
-        <span className="text-xs font-mono tracking-widest text-white/60">
-          {String(current + 1).padStart(2, "0")} /{" "}
-          {String(slides.length).padStart(2, "0")}
-        </span>
-        {/* Dots */}
-        <div className="flex gap-2">
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => goTo(i)}
-              aria-label={`Go to slide ${i + 1}`}
-              className={`h-1 rounded-full transition-all duration-300 ${
-                i === current
-                  ? "w-8 bg-bamboo-300"
-                  : "w-3 bg-white/40 hover:bg-white/70"
-              }`}
-            />
-          ))}
+      <Container maxWidth="2xl" className="relative">
+        <div className="flex flex-col justify-center py-10 sm:py-14 lg:min-h-[min(46rem,calc(100svh-5rem))] lg:w-[43%] lg:py-20">
+          <div key={current}>
+            <div className="rise-in flex items-center gap-4">
+              <span className="h-px w-10 bg-bamboo-300" />
+              <span className="text-xs uppercase tracking-[0.22em] text-white">
+                {slide.eyebrow}
+              </span>
+            </div>
+            <h1
+              className="rise-in mt-6 whitespace-pre-line text-4xl leading-[1.08] text-white sm:text-5xl lg:text-[2.75rem] xl:text-[3.25rem] 2xl:text-7xl"
+              style={{ "--rise-delay": "90ms" } as CSSProperties}
+            >
+              {slide.headline}
+            </h1>
+            <p
+              className="rise-in mt-6 max-w-md text-base leading-relaxed text-white sm:text-lg"
+              style={{ "--rise-delay": "180ms" } as CSSProperties}
+            >
+              {slide.sub}
+            </p>
+          </div>
+
+          <div className="mt-9 flex flex-wrap gap-4">
+            <Link
+              href={getFullPath("creations", locale)}
+              className="group/cta inline-flex items-center gap-4 rounded-full bg-white py-2 pl-7 pr-2 text-sm text-primary-900 transition-colors hover:bg-bamboo-100"
+            >
+              {c.cta1}
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-700 transition-transform duration-300 group-hover/cta:translate-x-0.5">
+                <ArrowIcon className="h-4 w-4 text-white" />
+              </span>
+            </Link>
+            <Link
+              href={getFullPath("workshop", locale)}
+              className="inline-flex items-center rounded-full border border-primary-500 px-7 py-3 text-sm transition-colors hover:border-white hover:bg-primary-800"
+            >
+              <span className="text-white">{c.cta2}</span>
+            </Link>
+          </div>
+
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-5 border-t border-primary-700 pt-6 lg:mt-14">
+            <div className="flex items-center gap-1">
+              {slides.map((s, index) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => goTo(index)}
+                  aria-label={`Go to slide ${index + 1}`}
+                  aria-current={index === current ? "true" : undefined}
+                  className="group/dot flex h-11 cursor-pointer items-center gap-2 px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <span className={`text-sm text-white ${index === current ? "" : "opacity-50"}`}>
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span
+                    className={`h-px bg-bamboo-300 transition-[width] duration-500 ${
+                      index === current ? "w-10" : "w-0 group-hover/dot:w-4"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button type="button" onClick={prev} aria-label="Previous slide" className={roundButton}>
+                <ArrowIcon direction="left" className="h-5 w-5 text-white" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlaying((value) => !value)}
+                aria-label={playing ? "Pause slides" : "Play slides"}
+                className={roundButton}
+              >
+                <svg className="h-4 w-4 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  {playing ? <path d="M7 5h3v14H7zM14 5h3v14h-3z" /> : <path d="M8 5.14v14l11-7-11-7z" />}
+                </svg>
+              </button>
+              <button type="button" onClick={next} aria-label="Next slide" className={roundButton}>
+                <ArrowIcon className="h-5 w-5 text-white" />
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      </Container>
     </section>
   );
 }

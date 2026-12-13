@@ -480,3 +480,131 @@
       sans-serif;
   }
 }
+
+/* Tours: large decorative numerals and scroll-driven reveals */
+.tour-numeral {
+  color: var(--color-bamboo-400);
+  line-height: 1;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+.tour-numeral-active {
+  color: var(--color-primary-700);
+}
+
+@keyframes tour-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tour-parallax {
+  from {
+    transform: translateY(-5%) scale(1.12);
+  }
+  to {
+    transform: translateY(5%) scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tour-reveal {
+      animation: tour-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+    .tour-parallax {
+      animation: tour-parallax linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+/* Site-wide decor and motion (homepage, header, footer) */
+.bamboo-rule {
+  height: 3px;
+  border-radius: 9999px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--rule-color, var(--color-bamboo-300)) 0 4.5rem,
+    transparent 4.5rem 4.9rem
+  );
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mask-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wheel-spin {
+  from {
+    rotate: -40deg;
+  }
+  to {
+    rotate: 80deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rise-in {
+    animation: rise-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+  @supports (animation-timeline: view()) {
+    .mask-reveal {
+      animation: mask-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+    .wheel-spin {
+      animation: wheel-spin linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+/* Workshop pages: fine technical grid and a measuring rule */
+.blueprint-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--color-primary-500) 16%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--color-primary-500) 16%, transparent) 1px, transparent 1px);
+  background-size: 3rem 3rem;
+}
+.measure-rule {
+  height: 0.75rem;
+  border-bottom: 1px solid var(--rule-color, var(--color-bamboo-300));
+  background: repeating-linear-gradient(
+    90deg,
+    var(--rule-color, var(--color-bamboo-300)) 0 1px,
+    transparent 1px 0.75rem
+  );
+}
+.bamboo-cane {
+  width: 3px;
+  border-radius: 9999px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--rule-color, var(--color-bamboo-300)) 0 4.5rem,
+    transparent 4.5rem 4.9rem
+  );
+}

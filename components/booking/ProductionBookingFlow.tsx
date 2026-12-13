@@ -1,0 +1,355 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import type { Locale } from "@/i18n";
+import type { TourDetail } from "@/lib/tours";
+import { bookingCopy } from "@/lib/booking/copy";
+import { computeQuote } from "@/lib/booking/pricing";
+import { Container } from "@/components/ui/Container";
+
+type ConfigTour = {
+  tourId: string;
+  adultPrice: number;
+  minorPrice: number | null;
+  soloSupplement: number;
+  currency: string;
+  min: number;
+  max: number;
+};
+
+type ConfigResponse =
+  | { enabled: true; paymentMode: string; policyText: Record<Locale, string>; tours: ConfigTour[] }
+  | { enabled: false; reason: string };
+
+const steps = [0, 1, 2, 3] as const;
+const inputClass =
+  "mt-2 block h-12 w-full min-w-0 rounded-full border border-bamboo-300 bg-white px-5 text-lg text-gray-900 placeholder:text-gray-500 focus:border-primary-700 focus:outline-2 focus:outline-offset-2 focus:outline-primary-700";
+
+const newKey = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+
+function formatMoney(cents: number, currency: string, locale: Locale) {
+  return new Intl.NumberFormat(locale === "ca" ? "es-ES" : locale, {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
+}
+
+export function ProductionBookingFlow({ locale, tour }: { locale: Locale; tour: TourDetail }) {
+  const t = bookingCopy(locale);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [step, setStep] = useState(0);
+  const [config, setConfig] = useState<ConfigResponse | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [adults, setAdults] = useState(2);
+  const [minors, setMinors] = useState(0);
+  const [requestedDate, setRequestedDate] = useState("");
+  const [requestedTime, setRequestedTime] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [acknowledged, setAcknowledged] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/booking/config", { cache: "no-store" })
+      .then(async (response) => ({ response, body: await response.json() }))
+      .then(({ response, body }) => {
+        if (!active) return;
+        if (!response.ok) setLoadError(true);
+        else setConfig(body as ConfigResponse);
+      })
+      .catch(() => active && setLoadError(true));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [step]);
+
+  const configTour = config?.enabled
+    ? config.tours.find((item) => item.tourId === tour.id)
+    : undefined;
+  const pricing = useMemo(
+    () =>
+      configTour
+        ? {
+            adultPrice: configTour.adultPrice,
+            minorPrice: configTour.minorPrice,
+            soloSupplement: configTour.soloSupplement,
+            currency: configTour.currency,
+            minParticipants: configTour.min,
+            maxParticipants: configTour.max,
+            bookingEnabled: true,
+          }
+        : null,
+    [configTour],
+  );
+  const quote = pricing ? computeQuote(pricing, adults, minors) : null;
+  const currency = configTour?.currency ?? "EUR";
+  const totalCents =
+    quote && quote.ok ? quote.quote.totalCents : 0;
+  const total = formatMoney(totalCents, currency, locale);
+  const today = new Date().toISOString().slice(0, 10);
+
+  const validateStep = (target: number) => {
+    if (target === 0) {
+      if (quote && !quote.ok) return ((t.errors as Record<string, string>)[quote.error] ?? t.errors.invalid);
+    }
+    if (target === 1) {
+      if (!requestedDate) return t.errors.required;
+      if (requestedDate < today) return t.errors.past_date;
+      if (!requestedTime) return t.errors.required;
+    }
+    if (target === 2) {
+      if (fullName.trim().length < 2) return t.errors.required;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return t.errors.invalid;
+      if (!/^[+0-9 ().-]{6,30}$/.test(phone.trim())) return t.errors.invalid;
+    }
+    if (target === 3 && !acknowledged) return t.errors.must_accept;
+    return "";
+  };
+
+  const goNext = (event: FormEvent) => {
+    event.preventDefault();
+    const error = validateStep(step);
+    if (error) {
+      setFormError(error);
+      return;
+    }
+    setFormError("");
+    if (step < 3) setStep(step + 1);
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const error = validateStep(3);
+    if (error) {
+      setFormError(error);
+      return;
+    }
+    setSubmitting(true);
+    setFormError("");
+    try {
+      const response = await fetch("/api/booking/requests", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          tourId: tour.id,
+          adults,
+          minors,
+          requestedDate,
+          requestedTime,
+          fullName: fullName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          notes: notes.trim(),
+          locale,
+          acknowledged,
+          idempotencyKey: newKey(),
+        }),
+      });
+      const body = await response.json();
+      if (!response.ok || body.success !== true) {
+        const code = body.error ?? "generic";
+        setFormError((t.errors as Record<string, string>)[code] ?? t.errors.generic);
+        return;
+      }
+      const data = body.data;
+      if (data.checkoutUrl) {
+        window.location.assign(data.checkoutUrl);
+        return;
+      }
+      window.location.assign(`/${locale}/booking/status/${encodeURIComponent(data.reference)}?t=${encodeURIComponent(data.token)}&from=checkout`);
+    } catch {
+      setFormError(t.errors.unreachable);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loadError) {
+    return (
+      <Unavailable locale={locale} tour={tour} title={t.unavailable.title} body={t.unavailable.body} cta={t.unavailable.cta} />
+    );
+  }
+  if (!config) {
+    return <Container maxWidth="xl" className="py-24 text-center text-gray-700">{t.sending}</Container>;
+  }
+  if (!config.enabled || !configTour || !pricing) {
+    return (
+      <Unavailable locale={locale} tour={tour} title={t.unavailable.title} body={t.unavailable.body} cta={t.unavailable.cta} />
+    );
+  }
+
+  const counter = (kind: "adults" | "minors", label: string, hint?: string) => {
+    const value = kind === "adults" ? adults : minors;
+    const atMax = adults + minors >= (configTour?.max ?? 50);
+    const setValue = kind === "adults" ? setAdults : setMinors;
+    const minimum = kind === "adults" ? 1 : 0;
+    return (
+      <div className="flex items-center justify-between gap-4 border-t border-bamboo-200 py-5 first:border-t-0">
+        <div>
+          <p className="text-xl text-gray-900">{label}</p>
+          {hint ? <p className="mt-1 text-sm text-gray-700">{hint}</p> : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <button type="button" disabled={value <= minimum} onClick={() => setValue(Math.max(minimum, value - 1))}
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-bamboo-400 text-2xl disabled:opacity-40">−</button>
+          <output className="min-w-8 text-center text-2xl text-primary-900">{value}</output>
+          <button type="button" disabled={atMax} onClick={() => setValue(value + 1)}
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-bamboo-400 text-2xl disabled:opacity-40">+</button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="bg-bamboo-50 py-12 lg:py-20">
+      <Container maxWidth="xl">
+        <Link href={`/${locale}/${tour.slug}`} className="text-sm uppercase tracking-[0.16em] text-primary-800">
+          ← {t.backToTour}
+        </Link>
+        <div className="mt-7 overflow-hidden rounded-[2rem] border border-bamboo-200 bg-white shadow-[0_30px_70px_-40px_rgba(49,39,26,.5)]">
+          <div className="border-b border-bamboo-200 px-6 py-6 sm:px-10">
+            <p className="text-xs uppercase tracking-[0.22em] text-primary-800">{t.eyebrow}</p>
+            <h1 ref={headingRef} tabIndex={-1} className="mt-3 text-4xl text-gray-900 sm:text-5xl">{t.title}</h1>
+            <ol className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {t.steps.map((label, index) => (
+                <li key={label} className={`border-t-2 pt-3 text-sm ${index <= step ? "border-primary-700 text-primary-800" : "border-bamboo-200 text-gray-500"}`}>
+                  <span className="mr-2">{String(index + 1).padStart(2, "0")}</span>{label}
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <form onSubmit={step === 3 ? submit : goNext} className="grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="min-w-0 p-6 sm:p-10">
+              {step === 0 ? (
+                <>
+                  <h2 className="text-3xl text-gray-900">{t.participantsTitle}</h2>
+                  <div className="mt-6">
+                    {counter("adults", t.adults)}
+                    {counter("minors", t.minors, t.minorsHint)}
+                  </div>
+                  <p className="mt-4 text-sm text-gray-600">{t.groupLimit(configTour.max)}</p>
+                </>
+              ) : null}
+
+              {step === 1 ? (
+                <>
+                  <h2 className="text-3xl text-gray-900">{t.scheduleTitle}</h2>
+                  <div className="mt-7 grid gap-5 sm:grid-cols-2">
+                    <label className="text-sm uppercase tracking-[0.15em] text-primary-900">{t.preferredDate}
+                      <input type="date" min={today} value={requestedDate} onChange={(event) => setRequestedDate(event.target.value)} className={inputClass} />
+                    </label>
+                    <label className="text-sm uppercase tracking-[0.15em] text-primary-900">{t.preferredTime}
+                      <input type="time" value={requestedTime} onChange={(event) => setRequestedTime(event.target.value)} className={inputClass} />
+                    </label>
+                  </div>
+                  <p className="mt-6 rounded-2xl bg-bamboo-50 p-5 text-sm leading-relaxed text-gray-800">{t.scheduleNote}</p>
+                </>
+              ) : null}
+
+              {step === 2 ? (
+                <>
+                  <h2 className="text-3xl text-gray-900">{t.detailsTitle}</h2>
+                  <div className="mt-7 grid gap-5 sm:grid-cols-2">
+                    <label className="text-sm uppercase tracking-[0.15em] text-primary-900">{t.fullName}
+                      <input value={fullName} onChange={(event) => setFullName(event.target.value)} className={inputClass} />
+                    </label>
+                    <label className="text-sm uppercase tracking-[0.15em] text-primary-900">{t.email}
+                      <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className={inputClass} />
+                    </label>
+                    <label className="text-sm uppercase tracking-[0.15em] text-primary-900 sm:col-span-2">{t.phone}
+                      <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} className={inputClass} />
+                    </label>
+                    <label className="text-sm uppercase tracking-[0.15em] text-primary-900 sm:col-span-2">{t.notes}
+                      <textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} className="mt-2 w-full rounded-[1.5rem] border border-bamboo-300 bg-white px-5 py-4 text-lg text-gray-900" />
+                    </label>
+                  </div>
+                </>
+              ) : null}
+
+              {step === 3 ? (
+                <>
+                  <h2 className="text-3xl text-gray-900">{t.reviewTitle}</h2>
+                  <dl className="mt-7 divide-y divide-bamboo-200 rounded-2xl border border-bamboo-200">
+                    <SummaryRow label={t.tour} value={tour.title} />
+                    <SummaryRow label={t.participants} value={`${adults} ${t.adults.toLowerCase()}, ${minors} ${t.minors.toLowerCase()}`} />
+                    <SummaryRow label={t.requested} value={`${requestedDate} · ${requestedTime}`} />
+                    <SummaryRow label={t.contact} value={`${fullName} · ${email}`} />
+                  </dl>
+                  <div className="mt-7 rounded-2xl bg-bamboo-50 p-5">
+                    <h3 className="text-lg text-primary-900">{t.noticeTitle}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-gray-800">{t.notice}</p>
+                    <label className="mt-5 flex items-start gap-3 text-sm leading-relaxed text-gray-900">
+                      <input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} className="mt-1 h-5 w-5 accent-primary-800" />
+                      {t.acknowledge}
+                    </label>
+                  </div>
+                </>
+              ) : null}
+
+              {formError ? <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{formError}</p> : null}
+
+              <div className="mt-8 flex items-center justify-between gap-4">
+                {step > 0 ? (
+                  <button type="button" onClick={() => setStep((current) => current - 1)} className="rounded-full border border-bamboo-300 px-6 py-3 text-sm text-gray-900">{t.back}</button>
+                ) : <span />}
+                <button type="submit" disabled={submitting} className="rounded-full bg-primary-800 px-7 py-3 text-sm text-white disabled:opacity-60">
+                  {submitting ? t.sending : step === 3 ? t.pay(total) : t.continue}
+                </button>
+              </div>
+            </div>
+
+            <aside className="border-t border-bamboo-200 bg-bamboo-50 p-6 sm:p-8 lg:border-l lg:border-t-0">
+              <p className="text-xs uppercase tracking-[0.18em] text-primary-800">{t.summary}</p>
+              <h2 className="mt-3 text-2xl text-gray-900">{tour.title}</h2>
+              {quote && quote.ok ? (
+                <dl className="mt-6 space-y-3 text-sm">
+                  <PriceRow label={`${adults} ${t.adults}`} value={formatMoney(quote.quote.adultSubtotalCents, currency, locale)} />
+                  {minors > 0 ? <PriceRow label={`${minors} ${t.minors}`} value={formatMoney(quote.quote.minorSubtotalCents, currency, locale)} /> : null}
+                  {quote.quote.supplementCents > 0 ? <PriceRow label={t.supplement} value={formatMoney(quote.quote.supplementCents, currency, locale)} /> : null}
+                  <div className="flex items-center justify-between border-t border-bamboo-300 pt-4 text-lg text-primary-900"><dt>{t.total}</dt><dd>{total}</dd></div>
+                </dl>
+              ) : null}
+            </aside>
+          </form>
+        </div>
+      </Container>
+    </div>
+  );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid gap-1 px-5 py-4 sm:grid-cols-[10rem_1fr]">
+      <dt className="text-sm text-gray-600">{label}</dt>
+      <dd className="text-gray-900">{value}</dd>
+    </div>
+  );
+}
+
+function PriceRow({ label, value }: { label: string; value: string }) {
+  return <div className="flex justify-between gap-4"><dt className="text-gray-700">{label}</dt><dd className="text-gray-900">{value}</dd></div>;
+}
+
+function Unavailable({ locale, tour, title, body, cta }: { locale: Locale; tour: TourDetail; title: string; body: string; cta: string }) {
+  return (
+    <Container maxWidth="xl" className="py-20 text-center">
+      <h1 className="text-4xl text-gray-900">{title}</h1>
+      <p className="mx-auto mt-5 max-w-xl text-lg text-gray-700">{body}</p>
+      <Link href={`/${locale}/contact?tour=${encodeURIComponent(tour.id)}`} className="mt-8 inline-flex rounded-full bg-primary-800 px-7 py-3 text-white">{cta}</Link>
+    </Container>
+  );
+}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 const YOUTUBE_VIDEO_ID = "sn0kKUfsTuo";
 
@@ -12,6 +13,7 @@ export function TourVideoPlayer({
   caption,
   closeLabel,
   iframeTitle,
+  className,
 }: {
   thumbnailSrc?: string;
   alt: string;
@@ -19,6 +21,7 @@ export function TourVideoPlayer({
   caption: string;
   closeLabel: string;
   iframeTitle: string;
+  className?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -46,7 +49,10 @@ export function TourVideoPlayer({
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label={playLabel}
-        className="group relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-2xl border border-[#dfd6c4] bg-neutral-900 text-left shadow-sm transition-shadow hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4d8233] focus-visible:ring-offset-2 lg:aspect-auto lg:h-full lg:min-h-[460px]"
+        className={cn(
+          "group relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-2xl border border-[#dfd6c4] bg-neutral-900 text-left shadow-sm transition-shadow hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4d8233] focus-visible:ring-offset-2 lg:aspect-auto lg:h-full lg:min-h-[460px]",
+          className,
+        )}
       >
         <Image
           src={thumbnailSrc}

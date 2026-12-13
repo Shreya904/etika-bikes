@@ -138,6 +138,28 @@ export interface NormalizedCmsGalleryItem {
   order?: number;
   mediaKind: CmsMediaKind;
   mimeType?: string;
+  width?: number;
+  height?: number;
+}
+
+export function getMediaDimensions(
+  input: unknown,
+): { width: number; height: number } | null {
+  let value: unknown = input;
+  for (let depth = 0; depth < 3 && value && typeof value === "object"; depth += 1) {
+    const media = value as Record<string, unknown>;
+    const { width, height } = media;
+    if (
+      typeof width === "number" &&
+      typeof height === "number" &&
+      width > 0 &&
+      height > 0
+    ) {
+      return { width, height };
+    }
+    value = media.url;
+  }
+  return null;
 }
 
 // ─── Rich text helpers ────────────────────────────────────────────────────────
@@ -540,6 +562,7 @@ export async function normalizeCmsGalleryItems(
     gallery.map(async (item) => {
       const src = getPublicMediaUrl(item.url);
       const alt = resolveCmsString(item.alt, locale);
+      const size = getMediaDimensions(item.url);
 
       const classified = classifyMediaKindSync(item.url, src, knownVideoIds);
 
@@ -556,6 +579,8 @@ export async function normalizeCmsGalleryItems(
           order: item.order,
           mediaKind: classified.mediaKind,
           mimeType: classified.mimeType || enrichedMimeType || undefined,
+          width: size?.width,
+          height: size?.height,
         };
       }
 
@@ -570,6 +595,8 @@ export async function normalizeCmsGalleryItems(
         order: item.order,
         mediaKind,
         mimeType: enrichedMimeType || undefined,
+        width: size?.width,
+        height: size?.height,
       };
     }),
   );

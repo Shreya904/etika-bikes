@@ -30,6 +30,7 @@ export type TourDetail = {
   closingNarrative: string;
   pillars: { title: string; description: string }[];
   closingCta: string;
+  bookable?: boolean;
 };
 
 const sharedIncludesEn = [

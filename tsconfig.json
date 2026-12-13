@@ -30,5 +30,12 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    "src/**",
+    "payload-cms/**",
+    "tests/**",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
 }

@@ -10,28 +10,30 @@ import {
 } from "@/lib/slugResolver";
 import { getAllBikeSlugParams, getBikeBySlug } from "@/lib/cms/bikes";
 import { UnderConstruction } from "@/components/ui";
-import { PhilosophyPage } from "./_components/PhilosophyPage";
-import { BambooMaterialsPage } from "./_components/BambooMaterialsPage";
-import { SelfBuildWorkshopPage } from "./_components/SelfBuildWorkshopPage";
-import { CustomBikesPage } from "./_components/CustomBikesPage";
-import { CarbonRepairPage } from "./_components/CarbonRepairPage";
-import { FAQPage } from "./_components/FAQPage";
-import { ContactPage } from "./_components/ContactPage";
-import { PushBikePage } from "./_components/PushBikePage";
-import { BmxPage } from "./_components/BmxPage";
-import { TricyclePage } from "./_components/TricyclePage";
+import { PhilosophyPage } from "@/components/pages/PhilosophyPage";
+import { BambooMaterialsPage } from "@/components/pages/BambooMaterialsPage";
+import { SelfBuildWorkshopPage } from "@/components/pages/SelfBuildWorkshopPage";
+import { CustomBikesPage } from "@/components/pages/CustomBikesPage";
+import { CarbonRepairPage } from "@/components/pages/CarbonRepairPage";
+import { FAQPage } from "@/components/pages/FAQPage";
+import { ContactPage } from "@/components/pages/ContactPage";
+import { PushBikePage } from "@/components/pages/PushBikePage";
+import { BmxPage } from "@/components/pages/BmxPage";
+import { TricyclePage } from "@/components/pages/TricyclePage";
 import { CmsBikeDetailPage } from "./_components/CmsBikeDetailPage";
-import { BicyclesPageCms } from "./_components/BicyclesPageCms";
-import { CmsBikeDetailPageCms } from "./_components/CmsBikeDetailPageCms";
-import { BambooBikeToursPage } from "./_components/BambooBikeToursPage";
+import { BicyclesPageCms } from "@/components/pages/BicyclesPageCms";
+import { CmsBikeDetailPageCms } from "@/components/pages/CmsBikeDetailPageCms";
+import { BambooBikeToursPage } from "@/components/pages/BambooBikeToursPage";
 import { TourDetailPage } from "./_components/TourDetailPage";
 import { getAllTourSlugParams, getTourBySlug } from "@/lib/tours";
 import {
   fetchBikeBySlug,
   fetchAllBikes,
   getAllCmsBikeSlugsForStaticParams,
+  normalizeCmsGalleryItems,
   resolveCmsString,
 } from "@/lib/cms/bikes-api";
+import { getSiteTours } from "@/lib/tours-source.server";
 
 // Ensure unrecognised slugs are handled at runtime, not just at build time
 export const dynamicParams = true;
@@ -306,9 +308,21 @@ export default async function SlugPage({
   const locale = lang as Locale;
   const routeKey = resolveSlug(slug, locale);
 
-  const tour = getTourBySlug(slug, locale);
-  if (tour) {
-    return <TourDetailPage locale={locale} tour={tour} />;
+  const staticTour = getTourBySlug(slug, locale);
+  if (staticTour) {
+    const site = await getSiteTours(locale);
+    const tour =
+      site.tours.find((item) => item.slug === slug) ??
+      (site.source === "bundled" ? staticTour : null);
+    if (tour) return <TourDetailPage locale={locale} tour={tour} />;
+  }
+
+  if (!routeKey) {
+    const site = await getSiteTours(locale);
+    const tour = site.source === "cms"
+      ? site.tours.find((item) => item.slug === slug)
+      : null;
+    if (tour) return <TourDetailPage locale={locale} tour={tour} />;
   }
 
   // ── Live CMS listing page ────────────────────────────────────────────────
@@ -320,7 +334,10 @@ export default async function SlugPage({
   // ── Live CMS detail pages take priority over hardcoded route matches ─────
   const cmsBikeDoc = await fetchBikeBySlug(slug, locale);
   if (cmsBikeDoc) {
-    return <CmsBikeDetailPageCms locale={locale} bike={cmsBikeDoc} />;
+    const gallery = cmsBikeDoc.gallery
+      ? await normalizeCmsGalleryItems(cmsBikeDoc.gallery, locale)
+      : [];
+    return <CmsBikeDetailPageCms locale={locale} bike={cmsBikeDoc} gallery={gallery} />;
   }
 
   const cmsBike = getBikeBySlug(slug, locale);
