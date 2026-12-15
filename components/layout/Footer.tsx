@@ -46,10 +46,10 @@ export function Footer() {
 
           <div className="tour-reveal lg:col-span-5 lg:justify-self-end">
             <a
-              href="mailto:hello@etikabikes.com"
+              href="mailto:flo@bamboobiketour.com"
               className="inline-block border-b border-primary-500 pb-1 text-2xl text-white transition-colors hover:border-white sm:text-3xl"
             >
-              hello@etikabikes.com
+              flo@bamboobiketour.com
             </a>
             <div className="mt-5 flex items-center gap-3">
               <svg

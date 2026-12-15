@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import { asset } from "@/lib/site-assets";
 import Link from "@/compat/link";

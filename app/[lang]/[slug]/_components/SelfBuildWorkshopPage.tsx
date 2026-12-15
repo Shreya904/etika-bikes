@@ -577,7 +577,7 @@ export function SelfBuildWorkshopPage({ locale }: { locale: Locale }) {
                 +34 672 778 731
               </a>
               <a
-                href="mailto:maga@etikabikes.com"
+                href="mailto:flo@bamboobiketour.com"
                 className="inline-flex items-center gap-2 border-2 border-white text-white px-6 py-3 rounded-lg font-semibold hover:bg-white hover:text-primary-800 transition-colors"
               >
                 <svg
@@ -593,7 +593,7 @@ export function SelfBuildWorkshopPage({ locale }: { locale: Locale }) {
                     d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
                   />
                 </svg>
-                maga@etikabikes.com
+                flo@bamboobiketour.com
               </a>
             </div>
           </div>

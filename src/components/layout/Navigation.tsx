@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { useTranslations } from "@/compat/intl";
 import Link from "@/compat/link";

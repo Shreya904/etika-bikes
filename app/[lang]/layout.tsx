@@ -5,8 +5,8 @@ import { notFound } from "next/navigation";
 import { locales } from "@/i18n";
 
 import { Poiret_One } from "next/font/google";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/src/components/layout/Header";
+import { Footer } from "@/src/components/layout/Footer";
 import "./../globals.css";
 
 const poiretOne = Poiret_One({

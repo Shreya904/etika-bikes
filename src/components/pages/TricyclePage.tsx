@@ -1,3 +1,5 @@
+"use client";
+
 import { asset } from "@/lib/site-assets";
 import { Container } from "@/components/ui/Container";
 import { type Locale } from "@/i18n";

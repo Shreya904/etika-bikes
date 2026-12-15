@@ -49,7 +49,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
                         </h5>
                       </a>
                       <a
-                        href="mailto:maga@etikabikes.com"
+                        href="mailto:flo@bamboobiketour.com"
                         className="flex items-center mb-6"
                       >
                         <svg
@@ -67,7 +67,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
                           />
                         </svg>
                         <h5 className="text-black text-base font-normal leading-6 ml-5">
-                          maga@etikabikes.com
+                          flo@bamboobiketour.com
                         </h5>
                       </a>
                       <div className="flex items-start mb-6">
@@ -91,9 +91,9 @@ export function ContactPage({ locale }: { locale: Locale }) {
                         </svg>
                         <div className="ml-5">
                           <h5 className="text-black text-base font-normal leading-6 mb-2">
-                            {locale === "es" && "Persona de Contacto: Maga"}
-                            {locale === "en" && "Contact Person: Maga"}
-                            {locale === "ca" && "Persona de Contacte: Maga"}
+                            {locale === "es" && "Persona de Contacto: Florent"}
+                            {locale === "en" && "Contact Person: Florent"}
+                            {locale === "ca" && "Persona de Contacte: Florent"}
                           </h5>
                           <p className="text-gray-600 text-sm">
                             {locale === "es" && "Lunes a Sábado: 10:00 - 19:30"}
@@ -112,6 +112,11 @@ export function ContactPage({ locale }: { locale: Locale }) {
 
             <ContactForm locale={locale} />
           </div>
+          <p className="mt-6 text-center text-sm text-gray-600">
+            {locale === "es" && "Nuestro sitio web cumple plenamente con el RGPD."}
+            {locale === "en" && "Our website is fully GDPR compliant."}
+            {locale === "ca" && "El nostre lloc web compleix plenament el RGPD."}
+          </p>
         </div>
       </section>
 
@@ -385,7 +390,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
                 +34 672 778 731
               </a>
               <a
-                href="mailto:maga@etikabikes.com"
+                href="mailto:flo@bamboobiketour.com"
                 className="inline-flex items-center gap-2 border-2 border-white text-white px-6 py-3 rounded-lg font-semibold hover:bg-white hover:text-primary-800 transition-colors"
               >
                 <svg
@@ -401,7 +406,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
                     d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
                   />
                 </svg>
-                maga@etikabikes.com
+                flo@bamboobiketour.com
               </a>
             </div>
           </div>

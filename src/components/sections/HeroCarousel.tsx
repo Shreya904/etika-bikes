@@ -1,3 +1,5 @@
+"use client";
+
 import { asset } from "@/lib/site-assets";
 import { useState, useEffect, useCallback, type CSSProperties } from "react";
 import Image from "@/compat/image";

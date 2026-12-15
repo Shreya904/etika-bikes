@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "@/compat/link";
 import { useParams } from "@/compat/navigation";
 import { type Locale } from "@/i18n";

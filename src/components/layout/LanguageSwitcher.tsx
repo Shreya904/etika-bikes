@@ -1,3 +1,5 @@
+"use client";
+
 import { asset } from "@/lib/site-assets";
 import { useParams, usePathname } from "@/compat/navigation";
 import Link from "@/compat/link";
