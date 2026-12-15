@@ -8,8 +8,23 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { fileURLToPath } from "node:url";
+
+const sourceCompat = (file: string) =>
+  fileURLToPath(new URL(`./src/compat/${file}`, import.meta.url));
 
 export default defineConfig({
+  // Keep TanStack's own compatibility layer while Next resolves @/compat/* to compat-next/.
+  vite: {
+    resolve: {
+      alias: {
+        "@/compat/link": sourceCompat("link.tsx"),
+        "@/compat/navigation": sourceCompat("navigation.ts"),
+        "@/compat/intl": sourceCompat("intl.ts"),
+        "@/compat/image": sourceCompat("image.tsx"),
+      },
+    },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

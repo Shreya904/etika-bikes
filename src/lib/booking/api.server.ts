@@ -1,6 +1,6 @@
 import { getRequestHeader } from "@tanstack/react-start/server";
 
-import { todayInBarcelona } from "../../../payload-cms/src/booking/core/schedule";
+import { todayInBarcelona } from "@/lib/booking/core/schedule";
 import { getBookingApiBaseUrl, isSiteBookingEnabled } from "./config.server";
 import type {
   BookingStatusResult,

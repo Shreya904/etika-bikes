@@ -55,3 +55,5 @@ export type PublicBooking = {
 export type CheckoutStartResult =
   | { ok: true; reference: string; token: string; paymentMode: string; checkoutUrl: string | null }
   | { ok: false; error: string; fieldErrors?: Record<string, string> };
+
+export type BookingStatusResult = { found: true; booking: PublicBooking } | { found: false; unreachable: boolean };

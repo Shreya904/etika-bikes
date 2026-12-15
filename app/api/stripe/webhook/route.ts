@@ -1,29 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getBookingApiBaseUrl } from "@/lib/booking/config.server";
+import { NextResponse } from "next/server";
 
-export async function POST(request: NextRequest) {
-  const signature = request.headers.get("stripe-signature");
-  if (!signature) {
-    return NextResponse.json({ error: "missing_signature" }, { status: 400 });
-  }
-
-  const rawBody = await request.text();
-  try {
-    const response = await fetch(`${getBookingApiBaseUrl()}/stripe/webhook`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "stripe-signature": signature,
-      },
-      body: rawBody,
-      cache: "no-store",
-    });
-    const body = await response.text();
-    return new NextResponse(body || null, {
-      status: response.status,
-      headers: { "content-type": "application/json", "cache-control": "no-store" },
-    });
-  } catch {
-    return NextResponse.json({ error: "cms_unreachable" }, { status: 503 });
-  }
+export async function POST() {
+  return NextResponse.json(
+    { received: false, error: "booking_storage_not_configured" },
+    { status: 503, headers: { "cache-control": "no-store" } },
+  );
 }

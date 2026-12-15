@@ -4,7 +4,7 @@
 import type { Locale } from "@/i18n";
 import { getTours } from "@/lib/tours";
 
-import type { TourPricing } from "../../../payload-cms/src/booking/core/pricing";
+import type { TourPricing } from "@/lib/booking/core/pricing";
 
 export type PreviewTour = {
   id: string;

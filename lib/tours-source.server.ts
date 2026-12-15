@@ -1,5 +1,5 @@
 import type { Locale } from "@/i18n";
-import { getBookingApiBaseUrl } from "@/lib/booking/config.server";
+import { getBookingApiBaseUrl, isSiteBookingEnabled } from "@/lib/booking/config.server";
 import { getPublicMediaUrl } from "@/lib/cms/bikes-api";
 import { getTours, type TourDetail } from "@/lib/tours";
 import { mapCmsTours } from "@/lib/tours-cms";
@@ -34,13 +34,27 @@ export async function getSiteTours(locale: Locale): Promise<SiteTours> {
         }
         return getPublicMediaUrl(address);
       });
-      if (tours.length > 0) value = { source: "cms", tours };
+      if (tours.length > 0) {
+        const checkoutEnabled = isSiteBookingEnabled();
+        value = {
+          source: "cms",
+          tours: tours.map((tour) => ({
+            ...tour,
+            bookable: checkoutEnabled && tour.bookable === true,
+          })),
+        };
+      }
+      else console.warn(`CMS returned no usable tours for locale ${locale}; using the saved tour catalogue.`);
+    } else {
+      console.warn(`CMS tour request failed with status ${response.status}; using the saved tour catalogue.`);
     }
   } catch (error) {
     console.error("Tour catalogue request to the CMS failed", error instanceof Error ? error.message : error);
   }
 
-  value ??= cached?.value.source === "cms" ? cached.value : { source: "bundled", tours: getTours(locale) };
+  // A failed or unusable CMS response always falls back to the complete saved catalogue.
+  // Stale CMS data can omit records or localized fields and is not a safe fallback.
+  value ??= { source: "bundled", tours: getTours(locale) };
   cache.set(locale, { at: now, value });
   return value;
 }

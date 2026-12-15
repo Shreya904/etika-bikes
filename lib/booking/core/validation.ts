@@ -1,4 +1,9 @@
-import { isValidDate, isValidTime } from "./schedule";
+import {
+  isPermittedTourStartTime,
+  isSameDayBookingWithinFourHours,
+  isValidDate,
+  isValidTime,
+} from "./schedule";
 import { isBookingLocale, type BookingLocale } from "./types";
 
 export type BookingRequestInput = {
@@ -15,7 +20,7 @@ export type BookingRequestInput = {
   idempotencyKey: string;
 };
 
-export type FieldError = "required" | "invalid" | "too_long" | "past_date" | "must_accept";
+export type FieldError = "required" | "invalid" | "too_long" | "past_date" | "time_window" | "too_soon" | "must_accept";
 export type FieldErrors = Partial<Record<keyof BookingRequestInput | "acknowledged", FieldError>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -25,6 +30,7 @@ const text = (value: unknown): string => (typeof value === "string" ? value.trim
 export function parseBookingRequest(
   body: unknown,
   today: string,
+  now: Date = new Date(),
 ): { ok: true; value: BookingRequestInput } | { ok: false; fieldErrors: FieldErrors } {
   const raw = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   const errors: FieldErrors = {};
@@ -50,6 +56,10 @@ export function parseBookingRequest(
   const requestedTime = text(raw["requestedTime"]);
   if (!requestedTime) errors.requestedTime = "required";
   else if (!isValidTime(requestedTime)) errors.requestedTime = "invalid";
+  else if (!isPermittedTourStartTime(requestedTime)) errors.requestedTime = "time_window";
+  else if (requestedDate === today && isSameDayBookingWithinFourHours(requestedDate, requestedTime, now)) {
+    errors.requestedTime = "too_soon";
+  }
 
   const fullName = text(raw["fullName"]);
   if (!fullName) errors.fullName = "required";

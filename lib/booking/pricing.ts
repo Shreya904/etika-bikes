@@ -1,1 +1,1 @@
-export * from "@/payload-cms/src/booking/core/pricing";
+export * from "./core/pricing";

@@ -6,6 +6,7 @@ import type { Locale } from "@/i18n";
 import type { TourDetail } from "@/lib/tours";
 import { bookingCopy } from "@/lib/booking/copy";
 import { computeQuote } from "@/lib/booking/pricing";
+import { isPermittedTourStartTime, isSameDayBookingWithinFourHours, todayInBarcelona } from "@/lib/booking/core/schedule";
 import { Container } from "@/components/ui/Container";
 
 type ConfigTour = {
@@ -39,7 +40,15 @@ function formatMoney(cents: number, currency: string, locale: Locale) {
   }).format(cents / 100);
 }
 
-export function ProductionBookingFlow({ locale, tour }: { locale: Locale; tour: TourDetail }) {
+export function ProductionBookingFlow({
+  locale,
+  tour,
+  whatsappBusinessNumber,
+}: {
+  locale: Locale;
+  tour: TourDetail;
+  whatsappBusinessNumber: string | null;
+}) {
   const t = bookingCopy(locale);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState(0);
@@ -99,7 +108,7 @@ export function ProductionBookingFlow({ locale, tour }: { locale: Locale; tour: 
   const totalCents =
     quote && quote.ok ? quote.quote.totalCents : 0;
   const total = formatMoney(totalCents, currency, locale);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInBarcelona();
 
   const validateStep = (target: number) => {
     if (target === 0) {
@@ -109,6 +118,8 @@ export function ProductionBookingFlow({ locale, tour }: { locale: Locale; tour: 
       if (!requestedDate) return t.errors.required;
       if (requestedDate < today) return t.errors.past_date;
       if (!requestedTime) return t.errors.required;
+      if (!isPermittedTourStartTime(requestedTime)) return t.errors.time_window;
+      if (isSameDayBookingWithinFourHours(requestedDate, requestedTime)) return t.errors.too_soon;
     }
     if (target === 2) {
       if (fullName.trim().length < 2) return t.errors.required;
@@ -253,7 +264,7 @@ export function ProductionBookingFlow({ locale, tour }: { locale: Locale; tour: 
                       <input type="date" min={today} value={requestedDate} onChange={(event) => setRequestedDate(event.target.value)} className={inputClass} />
                     </label>
                     <label className="text-sm uppercase tracking-[0.15em] text-primary-900">{t.preferredTime}
-                      <input type="time" value={requestedTime} onChange={(event) => setRequestedTime(event.target.value)} className={inputClass} />
+                      <input type="time" min="10:00" max="18:00" step={300} value={requestedTime} onChange={(event) => setRequestedTime(event.target.value)} className={inputClass} />
                     </label>
                   </div>
                   <p className="mt-6 rounded-2xl bg-bamboo-50 p-5 text-sm leading-relaxed text-gray-800">{t.scheduleNote}</p>
@@ -301,6 +312,27 @@ export function ProductionBookingFlow({ locale, tour }: { locale: Locale; tour: 
               ) : null}
 
               {formError ? <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{formError}</p> : null}
+              {formError === t.errors.too_soon ? (
+                <div className="mt-4 rounded-xl bg-bamboo-50 p-4 text-sm text-gray-800">
+                  {whatsappBusinessNumber ? (
+                    <a
+                      href={`https://wa.me/${whatsappBusinessNumber}?text=${encodeURIComponent(`${tour.title} — ${requestedDate} ${requestedTime}`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-primary-800 underline"
+                    >
+                      {t.errors.contact_whatsapp}
+                    </a>
+                  ) : (
+                    <>
+                      <p>{t.errors.whatsapp_not_configured}</p>
+                      <Link href={`/${locale}/contact?tour=${encodeURIComponent(tour.id)}`} className="mt-2 inline-block font-semibold text-primary-800 underline">
+                        {t.errors.contact_team}
+                      </Link>
+                    </>
+                  )}
+                </div>
+              ) : null}
 
               <div className="mt-8 flex items-center justify-between gap-4">
                 {step > 0 ? (

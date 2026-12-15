@@ -21,13 +21,13 @@ import {
 } from "@/lib/booking-preview/mock";
 import { cn } from "@/lib/utils";
 
-import { computeQuote, participantLimits } from "../../../payload-cms/src/booking/core/pricing";
-import { todayInBarcelona } from "../../../payload-cms/src/booking/core/schedule";
-import { fromCents } from "../../../payload-cms/src/booking/core/types";
+import { computeQuote, participantLimits } from "@/lib/booking/core/pricing";
+import { todayInBarcelona } from "@/lib/booking/core/schedule";
+import { fromCents } from "@/lib/booking/core/types";
 import {
   parseBookingRequest,
   type FieldErrors,
-} from "../../../payload-cms/src/booking/core/validation";
+} from "@/lib/booking/core/validation";
 import {
   Card,
   Fact,

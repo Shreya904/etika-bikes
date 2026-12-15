@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { locales, type Locale } from "@/i18n";
-import { BookingStatus } from "@/components/booking/BookingStatus";
+import { BookingStatus } from "../../_components/BookingStatus";
 
 export async function generateMetadata({
   params,

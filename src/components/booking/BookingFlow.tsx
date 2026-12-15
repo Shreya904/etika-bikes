@@ -9,9 +9,9 @@ import { bookingCopy, formatPrice } from "@/lib/booking/copy";
 import type { TourBookingInfo } from "@/lib/booking/types";
 import type { TourDetail } from "@/lib/tours";
 
-import { computeQuote } from "../../../payload-cms/src/booking/core/pricing";
-import { fromCents } from "../../../payload-cms/src/booking/core/types";
-import { parseBookingRequest, type FieldErrors } from "../../../payload-cms/src/booking/core/validation";
+import { computeQuote } from "@/lib/booking/core/pricing";
+import { fromCents } from "@/lib/booking/core/types";
+import { parseBookingRequest, type FieldErrors } from "@/lib/booking/core/validation";
 import {
   BookingShell,
   Card,

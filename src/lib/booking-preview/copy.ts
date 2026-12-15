@@ -1,6 +1,6 @@
 import type { Locale } from "@/i18n";
 
-// Wording used only by the booking preview. Shared booking wording stays in src/lib/booking/copy.ts.
+// Wording used only by the booking preview. Production booking wording lives in lib/booking/copy.ts.
 const en = {
   bar: "Booking preview",
   restart: "Start over",

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { locales, type Locale } from "@/i18n";
 import { getSiteTours } from "@/lib/tours-source.server";
-import { ProductionBookingFlow } from "@/components/booking/ProductionBookingFlow";
+import { ProductionBookingFlow } from "../_components/ProductionBookingFlow";
+import { getWhatsAppBusinessNumber } from "@/lib/booking/config.server";
 
 export async function generateMetadata({
   params,
@@ -27,5 +28,11 @@ export default async function BookingPage({
   const { tours } = await getSiteTours(locale);
   const tour = tours.find((item) => item.id === tourId);
   if (!tour) notFound();
-  return <ProductionBookingFlow locale={locale} tour={tour} />;
+  return (
+    <ProductionBookingFlow
+      locale={locale}
+      tour={tour}
+      whatsappBusinessNumber={getWhatsAppBusinessNumber()}
+    />
+  );
 }
