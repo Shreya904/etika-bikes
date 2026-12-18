@@ -1,7 +1,7 @@
 
 - The live Payload CMS remains external to this repository and is used for website content such as bicycles and contact submissions; do not remove or replace its configured API integration.
 - Tours use the live CMS catalogue when it returns usable records and the saved website catalogue as a fallback. A CMS outage or empty response must not hide the saved tours.
-- Booking UI and server routes belong to the Next.js website. Do not send booking creation, payment, webhook, status or email operations to Payload. Keep checkout disabled until an independent persistent booking store and its server configuration are in place.
+- Booking UI and server routes belong to the Next.js website. Do not send booking creation, payment, webhook, status or email operations to Payload. The independent store is MongoDB (`MONGODB_URI`); keep checkout disabled unless `BOOKING_ENABLED=true`, MongoDB, Stripe, webhook signing and Resend sender configuration are all present.
 - Booking prices and validation helpers used by the website live under `lib/booking/core/`; keep them free of CMS imports.
 - `/booking-preview` (`src/routes/booking-preview.tsx`, `src/components/booking-preview/`, `src/lib/booking-preview/`) is a temporary mock-data preview: local state only, no server calls except its access check, and production booking code never imports from it. It is served only in development, on preview hosts (`preview-host.ts`) or with `BOOKING_PREVIEW_ENABLED=true`. Why: the client reviews the customer journey before the CMS and payments go live, and demo payment must not reach the published site.
 

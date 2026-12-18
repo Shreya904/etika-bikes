@@ -21,6 +21,14 @@ export type TourDetail = {
   shortDescription: string;
   duration: string;
   price?: string;
+  bookingPricing?: {
+    adultPrice: number;
+    minorPrice?: number | null;
+    soloSupplement?: number | null;
+    currency?: string;
+    minParticipants?: number | null;
+    maxParticipants?: number | null;
+  };
   bookingUrl?: string;
   stops: string[];
   image: string;

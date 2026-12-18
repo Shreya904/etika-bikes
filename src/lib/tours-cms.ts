@@ -50,7 +50,8 @@ export function mapCmsTour(
 
   const category = CATEGORIES.find((item) => item === tour["category"]) ?? "city";
   const adultPrice = typeof tour["adultPrice"] === "number" && tour["adultPrice"] > 0 ? tour["adultPrice"] : null;
-  const price = displayPrice(adultPrice, text(content["price"]), text(tour["currency"]) || "EUR");
+  const currency = text(tour["currency"]) || "EUR";
+  const price = displayPrice(adultPrice, text(content["price"]), currency);
   const bookingUrl = text(content["bookingUrl"]);
   const pairs = <K extends "name" | "title">(value: unknown, key: K) =>
     (Array.isArray(value) ? value : [])
@@ -67,6 +68,16 @@ export function mapCmsTour(
     shortDescription: text(content["shortDescription"]),
     duration: text(content["duration"]),
     ...(price ? { price } : {}),
+    ...(adultPrice !== null ? {
+      bookingPricing: {
+        adultPrice,
+        ...(typeof tour["minorPrice"] === "number" && tour["minorPrice"] >= 0 ? { minorPrice: tour["minorPrice"] } : {}),
+        ...(typeof tour["soloSupplement"] === "number" && tour["soloSupplement"] >= 0 ? { soloSupplement: tour["soloSupplement"] } : {}),
+        currency,
+        ...(typeof tour["minParticipants"] === "number" ? { minParticipants: tour["minParticipants"] } : {}),
+        ...(typeof tour["maxParticipants"] === "number" ? { maxParticipants: tour["maxParticipants"] } : {}),
+      },
+    } : {}),
     ...(bookingUrl ? { bookingUrl } : {}),
     stops: strings(content["stops"]),
     image: resolveImage(text(tour["image"]), id),

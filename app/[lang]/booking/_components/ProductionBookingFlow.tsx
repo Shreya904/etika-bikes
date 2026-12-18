@@ -44,10 +44,12 @@ export function ProductionBookingFlow({
   locale,
   tour,
   whatsappBusinessNumber,
+  previewOnly = false,
 }: {
   locale: Locale;
   tour: TourDetail;
   whatsappBusinessNumber: string | null;
+  previewOnly?: boolean;
 }) {
   const t = bookingCopy(locale);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -67,6 +69,25 @@ export function ProductionBookingFlow({
   const [acknowledged, setAcknowledged] = useState(false);
 
   useEffect(() => {
+    if (previewOnly) {
+      const parsedPrice = tour.price?.match(/[0-9]+(?:[.,][0-9]{1,2})?/);
+      const adultPrice = parsedPrice ? Number(parsedPrice[0].replace(",", ".")) : 0;
+      if (adultPrice > 0) {
+        setConfig({
+          enabled: true,
+          paymentMode: "preview",
+          policyText: {
+            en: "Preview only. No booking is submitted or stored.",
+            es: "Solo vista previa. No se envía ni se guarda ninguna reserva.",
+            ca: "Només vista prèvia. No s'envia ni es desa cap reserva.",
+          },
+          tours: [{ tourId: tour.id, adultPrice, minorPrice: null, soloSupplement: 20, currency: "EUR", min: 1, max: 50 }],
+        });
+      } else {
+        setLoadError(true);
+      }
+      return;
+    }
     let active = true;
     fetch("/api/booking/config", { cache: "no-store" })
       .then(async (response) => ({ response, body: await response.json() }))
@@ -79,7 +100,7 @@ export function ProductionBookingFlow({
     return () => {
       active = false;
     };
-  }, []);
+  }, [previewOnly, tour.id, tour.price]);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -143,6 +164,7 @@ export function ProductionBookingFlow({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (previewOnly) return;
     const error = validateStep(3);
     if (error) {
       setFormError(error);
@@ -207,10 +229,12 @@ export function ProductionBookingFlow({
     const atMax = adults + minors >= (configTour?.max ?? 50);
     const setValue = kind === "adults" ? setAdults : setMinors;
     const minimum = kind === "adults" ? 1 : 0;
+    const unitPrice = kind === "adults" ? configTour?.adultPrice : (configTour?.minorPrice ?? configTour?.adultPrice);
     return (
       <div className="flex items-center justify-between gap-4 border-t border-bamboo-200 py-5 first:border-t-0">
         <div>
           <p className="text-xl text-gray-900">{label}</p>
+          {unitPrice !== undefined ? <p className="mt-1 text-base text-gray-700">{formatMoney(Math.round(unitPrice * 100), currency, locale)} {kind === "adults" ? t.perAdult : t.perMinor}</p> : null}
           {hint ? <p className="mt-1 text-sm text-gray-700">{hint}</p> : null}
         </div>
         <div className="flex shrink-0 items-center gap-3">
@@ -225,21 +249,30 @@ export function ProductionBookingFlow({
   };
 
   return (
-    <div className="bg-bamboo-50 py-12 lg:py-20">
-      <Container maxWidth="xl">
+    <div className="min-h-screen bg-bamboo-50">
+      <Container maxWidth="lg" className="pb-16 pt-10 lg:pb-24 lg:pt-14">
+        {previewOnly ? (
+          <p className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm text-amber-950">
+            {t.previewOnly}
+          </p>
+        ) : null}
         <Link href={`/${locale}/${tour.slug}`} className="text-sm uppercase tracking-[0.16em] text-primary-800">
           ← {t.backToTour}
         </Link>
-        <div className="mt-7 overflow-hidden rounded-[2rem] border border-bamboo-200 bg-white shadow-[0_30px_70px_-40px_rgba(49,39,26,.5)]">
+        <div className="mt-8 overflow-hidden rounded-[2rem] rounded-br-[5rem] border border-bamboo-200 bg-white shadow-[0_30px_70px_-40px_rgba(49,39,26,.5)]">
           <div className="border-b border-bamboo-200 px-6 py-6 sm:px-10">
             <p className="text-xs uppercase tracking-[0.22em] text-primary-800">{t.eyebrow}</p>
             <h1 ref={headingRef} tabIndex={-1} className="mt-3 text-4xl text-gray-900 sm:text-5xl">{t.title}</h1>
-            <ol className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <ol aria-label={t.stepOf(step + 1, steps.length)} className="mt-7 grid grid-cols-4 gap-2">
               {t.steps.map((label, index) => (
-                <li key={label} className={`border-t-2 pt-3 text-sm ${index <= step ? "border-primary-700 text-primary-800" : "border-bamboo-200 text-gray-500"}`}>
-                  <span className="mr-2">{String(index + 1).padStart(2, "0")}</span>{label}
+                <li key={label} aria-current={index === step ? "step" : undefined} className={`min-w-0 ${index === step ? "" : "max-sm:hidden"}`}>
+                  <div className="flex items-center gap-2">
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm ${index <= step ? "bg-primary-800 text-white" : "bg-bamboo-200 text-gray-800"}`}>{index + 1}</span>
+                    <span className="truncate text-sm text-gray-900">{label}</span>
+                  </div>
                 </li>
               ))}
+              <li className="text-sm text-gray-700 sm:hidden">{t.stepOf(step + 1, steps.length)}</li>
             </ol>
           </div>
 
@@ -338,15 +371,18 @@ export function ProductionBookingFlow({
                 {step > 0 ? (
                   <button type="button" onClick={() => setStep((current) => current - 1)} className="rounded-full border border-bamboo-300 px-6 py-3 text-sm text-gray-900">{t.back}</button>
                 ) : <span />}
-                <button type="submit" disabled={submitting} className="rounded-full bg-primary-800 px-7 py-3 text-sm text-white disabled:opacity-60">
-                  {submitting ? t.sending : step === 3 ? t.pay(total) : t.continue}
+                <button type="submit" disabled={submitting || (previewOnly && step === 3)} className="rounded-full bg-primary-800 px-7 py-3 text-sm text-white disabled:opacity-60">
+                  {submitting ? t.sending : step === 3 && !previewOnly ? t.pay(total) : step === 3 ? t.previewOnly : t.continue}
                 </button>
               </div>
             </div>
 
-            <aside className="border-t border-bamboo-200 bg-bamboo-50 p-6 sm:p-8 lg:border-l lg:border-t-0">
-              <p className="text-xs uppercase tracking-[0.18em] text-primary-800">{t.summary}</p>
-              <h2 className="mt-3 text-2xl text-gray-900">{tour.title}</h2>
+            <aside className="min-w-0 border-t border-bamboo-200 bg-white lg:border-l lg:border-t-0" aria-label={t.summary}>
+              <img src={tour.image} alt="" width={800} height={450} className="aspect-[16/9] w-full bg-bamboo-100 object-cover" />
+              <div className="p-6 sm:p-8 lg:sticky lg:top-8">
+                <p className="text-xs uppercase tracking-[0.2em] text-primary-900">{t.summary}</p>
+                <h2 className="mt-2 text-2xl leading-snug text-gray-900">{tour.title}</h2>
+                <p className="mt-1 text-base text-gray-700">{tour.duration}</p>
               {quote && quote.ok ? (
                 <dl className="mt-6 space-y-3 text-sm">
                   <PriceRow label={`${adults} ${t.adults}`} value={formatMoney(quote.quote.adultSubtotalCents, currency, locale)} />
@@ -355,6 +391,7 @@ export function ProductionBookingFlow({
                   <div className="flex items-center justify-between border-t border-bamboo-300 pt-4 text-lg text-primary-900"><dt>{t.total}</dt><dd>{total}</dd></div>
                 </dl>
               ) : null}
+              </div>
             </aside>
           </form>
         </div>

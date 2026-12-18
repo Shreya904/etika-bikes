@@ -369,7 +369,7 @@ function dealIntoColumns(
 
 function GalleryFigure({ item, locale }: { item: NormalizedCmsGalleryItem; locale: Locale }) {
   return (
-    <figure className="tour-reveal overflow-hidden rounded-[1.5rem] bg-bamboo-100">
+    <figure className="tour-reveal overflow-hidden rounded-[1.5rem] bg-bamboo-100 shadow-[0_24px_50px_-34px_rgba(49,39,26,0.65)] ring-1 ring-bamboo-300/70">
       {!item.src ? (
         <div className="aspect-4/3" />
       ) : item.mediaKind === "video" ? (

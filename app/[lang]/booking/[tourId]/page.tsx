@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { locales, type Locale } from "@/i18n";
 import { getSiteTours } from "@/lib/tours-source.server";
 import { ProductionBookingFlow } from "../_components/ProductionBookingFlow";
-import { getWhatsAppBusinessNumber } from "@/lib/booking/config.server";
+import { getWhatsAppBusinessNumber, isSiteBookingEnabled } from "@/lib/booking/config.server";
 
 export async function generateMetadata({
   params,
@@ -33,6 +33,7 @@ export default async function BookingPage({
       locale={locale}
       tour={tour}
       whatsappBusinessNumber={getWhatsAppBusinessNumber()}
+      previewOnly={!isSiteBookingEnabled()}
     />
   );
 }

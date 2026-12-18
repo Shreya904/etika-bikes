@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 interface HeroImageLightboxProps {
   src: string;
@@ -131,7 +132,8 @@ export function HeroImageLightbox({
         type="button"
         onClick={openLightbox}
         aria-label={copy.expand}
-        className="group relative block h-full w-full text-left"
+        title={copy.expand}
+        className="group relative block h-full w-full cursor-zoom-in text-left outline-none focus-visible:z-10 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white"
       >
         <img
           src={src}
@@ -142,14 +144,22 @@ export function HeroImageLightbox({
           {...(objectPosition ? { style: { objectPosition } } : {})}
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
         />
+        <span className="pointer-events-none absolute bottom-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-black/45 text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3M9 9h6v6H9z" />
+          </svg>
+        </span>
       </button>
 
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <div
           className="fixed inset-0 z-110 bg-black/90 p-4 sm:p-8"
           role="dialog"
           aria-modal="true"
           aria-label={copy.expand}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeLightbox();
+          }}
         >
           <button
             type="button"
@@ -215,7 +225,7 @@ export function HeroImageLightbox({
             </div>
           </div>
         </div>
-      )}
+      , document.body)}
     </>
   );
 }

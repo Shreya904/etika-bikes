@@ -1,9 +1,20 @@
 import { getServerCmsBaseUrl } from "@/lib/cms/config.server";
 
 export function isSiteBookingEnabled(): boolean {
-  return (
-    (process.env["BOOKING_ENABLED"] ?? "").trim().toLowerCase() === "true" &&
-    Boolean(process.env["BOOKING_DATABASE_URL"]?.trim())
+  return (process.env["BOOKING_ENABLED"] ?? "").trim().toLowerCase() === "true" &&
+    isBookingInfrastructureConfigured();
+}
+
+export function isBookingInfrastructureConfigured(): boolean {
+  const stripeSecret = process.env["STRIPE_SECRET_KEY"]?.trim() ?? "";
+  const publishable = process.env["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"]?.trim() ?? "";
+  return Boolean(
+    process.env["MONGODB_URI"]?.trim() &&
+    stripeSecret.startsWith("sk_test_") &&
+    (!publishable || publishable.startsWith("pk_test_")) &&
+    process.env["STRIPE_WEBHOOK_SECRET"]?.trim() &&
+    process.env["RESEND_API_KEY"]?.trim() &&
+    process.env["RESEND_FROM_EMAIL"]?.trim()
   );
 }
 

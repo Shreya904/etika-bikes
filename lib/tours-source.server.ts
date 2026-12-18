@@ -54,7 +54,13 @@ export async function getSiteTours(locale: Locale): Promise<SiteTours> {
 
   // A failed or unusable CMS response always falls back to the complete saved catalogue.
   // Stale CMS data can omit records or localized fields and is not a safe fallback.
-  value ??= { source: "bundled", tours: getTours(locale) };
+  value ??= {
+    source: "bundled",
+    tours: getTours(locale).map((tour) => ({
+      ...tour,
+      bookable: isSiteBookingEnabled() && Boolean(tour.bookingPricing || tour.price),
+    })),
+  };
   cache.set(locale, { at: now, value });
   return value;
 }
