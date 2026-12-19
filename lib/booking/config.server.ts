@@ -8,13 +8,24 @@ export function isSiteBookingEnabled(): boolean {
 export function isBookingInfrastructureConfigured(): boolean {
   const stripeSecret = process.env["STRIPE_SECRET_KEY"]?.trim() ?? "";
   const publishable = process.env["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"]?.trim() ?? "";
+  const secretMode = stripeSecret.startsWith("sk_test_")
+    ? "test"
+    : stripeSecret.startsWith("sk_live_")
+      ? "live"
+      : null;
+  const publishableMode = publishable.startsWith("pk_test_")
+    ? "test"
+    : publishable.startsWith("pk_live_")
+      ? "live"
+      : null;
   return Boolean(
     process.env["MONGODB_URI"]?.trim() &&
-    stripeSecret.startsWith("sk_test_") &&
-    (!publishable || publishable.startsWith("pk_test_")) &&
+    secretMode &&
+    (!publishable || publishableMode === secretMode) &&
     process.env["STRIPE_WEBHOOK_SECRET"]?.trim() &&
     process.env["RESEND_API_KEY"]?.trim() &&
-    process.env["RESEND_FROM_EMAIL"]?.trim()
+    process.env["RESEND_FROM_EMAIL"]?.trim() &&
+    process.env["BOOKING_SUBMISSION_SECRET"]?.trim()
   );
 }
 

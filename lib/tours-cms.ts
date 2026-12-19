@@ -97,7 +97,9 @@ export function mapCmsTours(
   locale: string,
   resolveImage: (address: string, tourId: string) => string,
 ): TourDetail[] {
-  const list = record(body)["tours"];
+  const response = record(body);
+  // Payload REST collections return `docs`; keep support for the legacy catalogue wrapper.
+  const list = Array.isArray(response["docs"]) ? response["docs"] : response["tours"];
   if (!Array.isArray(list)) return [];
   const seen = new Set<string>();
   const tours: TourDetail[] = [];

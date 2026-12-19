@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { locales, type Locale } from "@/i18n";
+import { renderEmailLayout, type EmailDetailRow } from "@/lib/emailLayout";
 
 type ContactSubmissionPayload = {
   name?: string;
@@ -148,7 +149,6 @@ async function sendContactEmail(contact: {
     : contact.locale === "ca"
       ? { name: "Nom", email: "Correu", phone: "Telèfon", subject: "Assumpte", page: "Pàgina d'origen", message: "Missatge" }
       : { name: "Name", email: "Email", phone: "Phone", subject: "Subject", page: "Source page", message: "Message" };
-  const esc = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
   const rows: [string, string][] = [
     [labels.name, contact.name],
     [labels.email, contact.email],
@@ -156,8 +156,20 @@ async function sendContactEmail(contact: {
     ...(contact.subject ? [[labels.subject, contact.subject] as [string, string]] : []),
     ...(contact.sourcePage ? [[labels.page, contact.sourcePage] as [string, string]] : []),
   ];
-  const details = rows.map(([label, value]) => `<tr><td style="padding:10px 0;border-bottom:1px solid #e5e7df;color:#526052;font-size:14px">${esc(label)}</td><td style="padding:10px 0;border-bottom:1px solid #e5e7df;color:#173d2a;font-size:15px;text-align:right">${esc(value)}</td></tr>`).join("");
-  const html = `<!doctype html><html><body style="margin:0;background:#f5f4ed;font-family:Arial,Helvetica,sans-serif;color:#173d2a"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f5f4ed;padding:24px 12px"><tr><td align="center"><table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#fff;border-radius:20px;overflow:hidden"><tr><td style="background:#164b34;padding:24px 28px;color:#fff;font-size:13px;letter-spacing:2px;text-transform:uppercase">ETIKA BIKES · CONTACT</td></tr><tr><td style="padding:28px"><h1 style="margin:0 0 20px;font-size:24px;color:#173d2a">New website enquiry</h1><table role="presentation" width="100%" cellspacing="0" cellpadding="0">${details}</table><h2 style="margin:24px 0 8px;font-size:16px;color:#173d2a">${labels.message}</h2><div style="padding:16px;border-radius:12px;background:#f5f4ed;color:#34483b;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere">${esc(contact.message)}</div><p style="margin:24px 0 0;color:#697268;font-size:12px">Reply to this email to respond directly to ${esc(contact.name)}.</p></td></tr></table></td></tr></table></body></html>`;
+  const emailRows: EmailDetailRow[] = rows.map(([label, value]) => ({ label, value }));
+  const html = renderEmailLayout({
+    lang: contact.locale,
+    subject: `Website enquiry: ${contact.name}`,
+    preheader: "New Etika Bikes website enquiry",
+    eyebrow: "Contact · Owner notification",
+    heading: "New website enquiry",
+    blocks: [
+      { type: "details", title: "From", rows: emailRows },
+      { type: "message", label: labels.message, text: contact.message },
+      { type: "button", label: `Reply to ${contact.name}`, href: `mailto:${contact.email}?subject=${encodeURIComponent(`Re: ${contact.subject || "Your message to Etika Bikes"}`)}` },
+      { type: "text", paragraphs: [`Reply to this email to respond directly to ${contact.name}.`] },
+    ],
+  });
   const text = [
     "New Etika Bikes website enquiry",
     ...rows.map(([label, value]) => `${label}: ${value}`),

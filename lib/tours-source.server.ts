@@ -21,7 +21,7 @@ export async function getSiteTours(locale: Locale): Promise<SiteTours> {
   const base = getBookingApiBaseUrl();
   let value: SiteTours | null = null;
   try {
-    const response = await fetch(`${base}/booking/tours?locale=${locale}`, {
+    const response = await fetch(`${base}/bookableTours?limit=100`, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(4000),
     });

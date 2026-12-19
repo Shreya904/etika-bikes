@@ -6,12 +6,14 @@ import type { Locale } from "@/i18n";
 import { getSiteTours } from "@/lib/tours-source.server";
 import type { TourDetail } from "@/lib/tours";
 import { getBookingDb } from "./database.server";
+import { getServerCmsBaseUrl } from "@/lib/cms/config.server";
 import { isBookingInfrastructureConfigured, isSiteBookingEnabled } from "./config.server";
 import { computeQuote } from "./core/pricing";
 import { parseBookingRequest } from "./core/validation";
 import { todayInBarcelona } from "./core/schedule";
 import type { BookingRequestInput } from "./core/validation";
 import type { PublicBooking } from "./types";
+import { renderEmailLayout, type EmailDetailRow } from "@/lib/emailLayout";
 
 type BookingRecord = {
   reference: string;
@@ -36,6 +38,8 @@ type BookingRecord = {
   updatedAt: Date;
   customerEmailSentAt?: Date;
   ownerEmailSentAt?: Date;
+  cmsBookingSubmittedAt?: Date;
+  cmsBookingId?: string;
 };
 
 type StripeEventRecord = { _id: string; status: "processing" | "done" | "failed"; lockUntil: Date; updatedAt: Date };
@@ -189,10 +193,6 @@ function confirmationCopy(record: BookingRecord) {
   return { subject: `Booking confirmed: ${record.tourTitle}`, body: `Your payment and booking are confirmed.\n\nTour: ${record.tourTitle}\nDetails: ${record.tourDescription}\nDuration: ${record.tourDuration}\nDate and time: ${dateTime}\nParticipants: ${record.request.adults} adults, ${record.request.minors} minors\nAmount paid: ${amount}\nReference: ${record.reference}` };
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
-}
-
 function bookingEmailHtml(record: BookingRecord, owner: boolean) {
   const rows: [string, string][] = [
     [record.request.locale === "es" ? "Referencia" : record.request.locale === "ca" ? "Referència" : "Booking reference", record.reference],
@@ -205,13 +205,27 @@ function bookingEmailHtml(record: BookingRecord, owner: boolean) {
     [record.request.locale === "es" ? "Total pagado" : record.request.locale === "ca" ? "Total pagat" : "Total paid", new Intl.NumberFormat(record.request.locale === "ca" ? "ca-ES" : record.request.locale === "es" ? "es-ES" : "en-IE", { style: "currency", currency: record.pricing.currency }).format(record.pricing.total)],
   ];
   if (owner) rows.push(["Customer", record.request.fullName], ["Email", record.request.email], ["Phone", record.request.phone], ["Notes", record.request.notes || "—"]);
-  const body = rows.map(([label, value]) => `<tr><td style="padding:12px 0;border-bottom:1px solid #e5e7df;color:#526052;font-size:14px">${escapeHtml(label)}</td><td style="padding:12px 0;border-bottom:1px solid #e5e7df;color:#173d2a;font-size:15px;font-weight:600;text-align:right">${escapeHtml(value)}</td></tr>`).join("");
+  const emailRows: EmailDetailRow[] = rows.map(([label, value]) => ({ label, value }));
   const isSpanish = record.request.locale === "es";
   const isCatalan = record.request.locale === "ca";
   const title = owner ? (isSpanish ? "Nueva reserva pagada" : isCatalan ? "Nova reserva pagada" : "New paid booking") : (isSpanish ? "Tu tour está confirmado" : isCatalan ? "El teu tour està confirmat" : "Your tour is confirmed");
   const intro = owner ? (isSpanish ? "Un cliente ha completado el pago de este tour." : isCatalan ? "Un client ha completat el pagament d'aquest tour." : "A customer has completed payment for this tour.") : (isSpanish ? "El pago se ha realizado correctamente y tu reserva está confirmada." : isCatalan ? "El pagament s'ha completat correctament i la reserva està confirmada." : "Your payment was successful and your tour booking is confirmed.");
   const footer = isSpanish ? "Gracias por elegir Etika Bikes. Si necesitas ayuda, responde a este correo." : isCatalan ? "Gràcies per triar Etika Bikes. Si necessites ajuda, respon a aquest correu." : "Thank you for choosing Etika Bikes. If you need help, reply to this email.";
-  return `<!doctype html><html><body style="margin:0;background:#f5f4ed;font-family:Arial,Helvetica,sans-serif;color:#173d2a"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f5f4ed;padding:28px 12px"><tr><td align="center"><table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#fff;border-radius:24px;overflow:hidden"><tr><td style="background:#164b34;padding:28px 32px;color:#fff;font-size:13px;letter-spacing:2px;text-transform:uppercase">ETIKA BIKES</td></tr><tr><td style="padding:32px"><h1 style="margin:0 0 12px;font-size:28px;line-height:1.2;color:#173d2a">${title}</h1><p style="margin:0 0 24px;color:#4f5b50;font-size:16px;line-height:1.6">${intro}</p><table role="presentation" width="100%" cellspacing="0" cellpadding="0">${body}</table><p style="margin:28px 0 0;color:#697268;font-size:13px;line-height:1.6">${footer}</p></td></tr></table></td></tr></table></body></html>`;
+  return renderEmailLayout({
+    lang: record.request.locale,
+    subject: owner ? `Etika Bikes · ${title}` : title,
+    preheader: intro,
+    eyebrow: owner ? "Tour booking · Owner notification" : "Tour booking",
+    heading: title,
+    status: { label: isSpanish ? "Pago recibido" : isCatalan ? "Pagament rebut" : "Payment received", tone: "positive" },
+    blocks: [
+      { type: "text", paragraphs: [intro] },
+      { type: "reference", label: isSpanish ? "Referencia" : isCatalan ? "Referència" : "Booking reference", value: record.reference },
+      { type: "details", title: isSpanish ? "Datos de la reserva" : isCatalan ? "Detalls de la reserva" : "Booking details", rows: emailRows },
+      { type: "text", paragraphs: [footer] },
+    ],
+    footerNote: "Etika Bikes · Barcelona",
+  });
 }
 
 async function sendBookingEmails(record: BookingRecord) {
@@ -227,6 +241,60 @@ async function sendBookingEmails(record: BookingRecord) {
     await sendResendEmail(owner, copy.subject, `${copy.body}${privateDetails}`, bookingEmailHtml(record, true), `booking-${record.reference}-owner-notification`);
     await bookings.updateOne({ reference: record.reference, ownerEmailSentAt: { $exists: false } }, { $set: { ownerEmailSentAt: new Date() } });
   }
+}
+
+async function submitConfirmedBookingToCms(record: BookingRecord) {
+  if (record.cmsBookingSubmittedAt) return;
+  const secret = process.env["BOOKING_SUBMISSION_SECRET"]?.trim();
+  if (!secret) throw new Error("Booking CMS submission is not configured");
+  const bookingData = {
+    reference: record.reference,
+    tourId: record.request.tourId,
+    tourTitle: record.tourTitle,
+    tourDuration: record.tourDuration,
+    tourDescription: record.tourDescription,
+    locale: record.request.locale,
+    customer: {
+      name: record.request.fullName,
+      email: record.request.email,
+      phone: record.request.phone,
+      notes: record.request.notes,
+    },
+    participants: { adults: record.request.adults, minors: record.request.minors },
+    requestedDate: record.request.requestedDate,
+    requestedTime: record.request.requestedTime,
+    confirmedDate: record.confirmedDate,
+    confirmedStartTime: record.confirmedStartTime,
+    payment: {
+      status: record.paymentStatus,
+      mode: record.paymentMode,
+      amount: record.pricing.total,
+      currency: record.pricing.currency,
+      stripePaymentIntentId: record.stripePaymentIntentId ?? null,
+    },
+    createdAt: record.createdAt.toISOString(),
+  };
+  const response = await fetch(`${getServerCmsBaseUrl()}/booking-submissions`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${secret}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ bookingData }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  const result = await response.json().catch(() => null) as { success?: boolean; bookingId?: unknown; error?: string } | null;
+  if (!response.ok || result?.success !== true) {
+    throw new Error(`CMS booking submission failed with status ${response.status}`);
+  }
+  const bookings = await collection<BookingRecord>("bookings");
+  await bookings.updateOne({ reference: record.reference, cmsBookingSubmittedAt: { $exists: false } }, {
+    $set: {
+      cmsBookingSubmittedAt: new Date(),
+      ...(typeof result.bookingId === "string" ? { cmsBookingId: result.bookingId } : {}),
+    },
+  });
 }
 
 export async function getBookingConfiguration(locale: Locale) {
@@ -384,7 +452,10 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
           updatedAt: new Date(),
         } });
         const paid = await bookings.findOne({ reference });
-        if (paid) await sendBookingEmails(paid);
+        if (paid) {
+          await submitConfirmedBookingToCms(paid);
+          await sendBookingEmails(paid);
+        }
       }
     } else if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed" || event.type === "payment_intent.payment_failed") {
       await bookings.updateOne({ reference, paymentStatus: { $ne: "paid" } }, { $set: { paymentStatus: event.type === "checkout.session.expired" ? "expired" : "payment_failed", updatedAt: new Date() } });

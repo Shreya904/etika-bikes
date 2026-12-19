@@ -33,6 +33,7 @@ import {
   resolveCmsString,
 } from "@/lib/cms/bikes-api";
 import { getSiteTours } from "@/lib/tours-source.server";
+import { createPageMetadata, getRouteMetadata } from "@/lib/seo";
 
 // Ensure unrecognised slugs are handled at runtime, not just at build time
 export const dynamicParams = true;
@@ -99,17 +100,24 @@ export async function generateMetadata({
   params: Promise<{ lang: string; slug: string }>;
 }): Promise<Metadata> {
   const { lang, slug } = await params;
+  if (!locales.includes(lang as Locale)) return {};
   const locale = lang as Locale;
   const routeKey = resolveSlug(slug, locale);
   if (routeKey !== "bicycles") {
     const cmsBikeDoc = await fetchBikeBySlug(slug, locale);
     if (cmsBikeDoc) {
+      const title = `${resolveCmsString(cmsBikeDoc.title, locale)} | Etika Bikes`;
+      const description =
+        resolveCmsString(cmsBikeDoc.seo?.metaDescription, locale) ||
+        resolveCmsString(cmsBikeDoc.modelName, locale) ||
+        "Handmade bamboo bicycles crafted in Barcelona.";
       return {
-        title: `${resolveCmsString(cmsBikeDoc.title, locale)} | Etika Bikes`,
-        description:
-          resolveCmsString(cmsBikeDoc.seo?.metaDescription, locale) ||
-          resolveCmsString(cmsBikeDoc.modelName, locale) ||
-          "",
+        ...createPageMetadata({
+          locale,
+          title,
+          description,
+          path: `/${locale}/${slug}`,
+        }),
       };
     }
   }
@@ -117,18 +125,28 @@ export async function generateMetadata({
   const cmsBike = getBikeBySlug(slug, locale);
 
   if (!routeKey && cmsBike) {
+    const title = `${cmsBike.title[locale] ?? cmsBike.title.en} | Etika Bikes`;
     return {
-      title: `${cmsBike.title[locale] ?? cmsBike.title.en} | Etika Bikes`,
-      description:
-        cmsBike.shortDescription[locale] ?? cmsBike.shortDescription.en,
+      ...createPageMetadata({
+        locale,
+        title,
+        description:
+          cmsBike.shortDescription[locale] ?? cmsBike.shortDescription.en,
+        path: `/${locale}/${slug}`,
+      }),
     };
   }
 
   const tour = getTourBySlug(slug, locale);
   if (tour) {
+    const title = `${tour.title} | Etika Bikes`;
     return {
-      title: `${tour.title} | Etika Bikes`,
-      description: tour.shortDescription,
+      ...createPageMetadata({
+        locale,
+        title,
+        description: tour.shortDescription,
+        path: `/${locale}/${slug}`,
+      }),
     };
   }
 
@@ -150,10 +168,10 @@ export async function generateMetadata({
       ca: "Descobreix la filosofia d'Etika Bikes: bicicletes artesanals de bambú des de Barcelona, combinant sostenibilitat, artesania, innovació i mobilitat responsable.",
     };
 
-    return {
+    return getRouteMetadata(routeKey, locale, {
       title: titles[locale] ?? titles.en,
       description: descriptions[locale] ?? descriptions.en,
-    };
+    });
   }
 
   // Bamboo Materials page metadata
@@ -170,10 +188,10 @@ export async function generateMetadata({
       ca: "Descobreix per què el bambú és el material perfecte per a bicicletes: naturalment fort com l'acer, increïblement sostenible i còmode per pedalejar.",
     };
 
-    return {
+    return getRouteMetadata(routeKey, locale, {
       title: titles[locale] ?? titles.en,
       description: descriptions[locale] ?? descriptions.en,
-    };
+    });
   }
 
   // Self-Build Workshop page metadata
@@ -190,10 +208,10 @@ export async function generateMetadata({
       ca: "Construeix la teva pròpia bicicleta artesanal de bambú a Barcelona. Taller pràctic amb materials naturals i guia experta.",
     };
 
-    return {
+    return getRouteMetadata(routeKey, locale, {
       title: titles[locale] ?? titles.en,
       description: descriptions[locale] ?? descriptions.en,
-    };
+    });
   }
 
   // Custom Bikes page metadata
@@ -210,10 +228,10 @@ export async function generateMetadata({
       ca: "Dissenyem i construïm bicicletes de bambú personalitzades a Barcelona, combinant ergonomia, artesania i sostenibilitat per crear la teva bicicleta perfecta.",
     };
 
-    return {
+    return getRouteMetadata(routeKey, locale, {
       title: titles[locale] ?? titles.en,
       description: descriptions[locale] ?? descriptions.en,
-    };
+    });
   }
 
   // Carbon Repair page metadata
@@ -230,10 +248,10 @@ export async function generateMetadata({
       ca: "Reparem quadres de carboni a Barcelona utilitzant tècniques precises i un enfocament sostenible per allargar la vida de la teva bicicleta.",
     };
 
-    return {
+    return getRouteMetadata(routeKey, locale, {
       title: titles[locale] ?? titles.en,
       description: descriptions[locale] ?? descriptions.en,
-    };
+    });
   }
 
   // FAQ page metadata
@@ -250,10 +268,10 @@ export async function generateMetadata({
       ca: "Respostes a les preguntes més freqüents sobre les nostres bicicletes artesanals de bambú: resistència, cures, avantatges i sostenibilitat.",
     };
 
-    return {
+    return getRouteMetadata(routeKey, locale, {
       title: titles[locale] ?? titles.en,
       description: descriptions[locale] ?? descriptions.en,
-    };
+    });
   }
 
   // Contact page metadata
@@ -270,27 +288,21 @@ export async function generateMetadata({
       ca: "Contacta amb Etika Bikes. Visita el nostre taller a l'Hospitalet o la nostra botiga Bamboo Bike Tours a Barcelona. Telèfon i email disponibles.",
     };
 
-    return {
+    return getRouteMetadata(routeKey, locale, {
       title: titles[locale] ?? titles.en,
       description: descriptions[locale] ?? descriptions.en,
-    };
+    });
   }
 
   // Under construction pages metadata
   if (UNDER_CONSTRUCTION.has(routeKey)) {
-    const titles: Record<Locale, string> = {
-      es: "Próximamente | Etika Bikes",
-      en: "Coming Soon | Etika Bikes",
-      ca: "Pròximament | Etika Bikes",
-    };
-
     return {
-      title: titles[locale] ?? titles.en,
+      ...getRouteMetadata(routeKey, locale),
       robots: { index: false },
     };
   }
 
-  return {};
+  return getRouteMetadata(routeKey, locale);
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────

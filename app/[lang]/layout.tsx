@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { locales } from "@/i18n";
+import { locales, type Locale } from "@/i18n";
+import { getLocaleMetadata } from "@/lib/seo";
 
 import { Poiret_One } from "next/font/google";
 import { Header } from "@/components/layout/Header";
@@ -20,12 +20,20 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ lang: locale }));
 }
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://etikabikes.com"),
-  icons: {
-    icon: "/favicon.ico",
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}) {
+  const { lang } = await params;
+  if (!locales.includes(lang as Locale)) return {};
+
+  return {
+    metadataBase: new URL("https://etikabikes.com"),
+    icons: { icon: "/favicon.ico" },
+    ...getLocaleMetadata(lang as Locale),
+  };
+}
 
 export default async function LocaleLayout({
   children,
@@ -37,7 +45,7 @@ export default async function LocaleLayout({
   const { lang } = await params;
 
   // Validate locale
-  if (!locales.includes(lang as any)) {
+  if (!locales.includes(lang as Locale)) {
     notFound();
   }
 
