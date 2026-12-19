@@ -1,4 +1,4 @@
-import type { Locale } from "@/i18n";
+﻿import type { Locale } from "@/i18n";
 
 // All wording of the booking flow, in the site's three languages.
 const en = {
@@ -15,6 +15,9 @@ const en = {
   increase: (label: string) => `One more: ${label}`,
   groupLimit: (max: number) => `Up to ${max} participants per request.`,
   scheduleTitle: "When would you like to ride?",
+  sameDayTitle: "Booking for today?",
+  sameDayBody: "For same-day bookings, please call us so we can confirm availability and avoid any problems with your tour.",
+  callForBooking: "Call us to book",
   preferredDate: "Date",
   preferredTime: "Start time",
   scheduleNote: "Choose the date and start time you are booking. Your booking is confirmed after payment is verified.",
@@ -36,7 +39,7 @@ const en = {
   edit: "Edit",
   noticeTitle: "Important booking notice",
   notice: "The date and start time shown here are the booking details you are paying for. Confirmation is shown only after payment is verified.",
-  acknowledge: "I have checked the tour, date, start time and participant details.",
+  acknowledge: "I have checked the tour, date, start time and participant details. I will tell Etika Bikes about any change of plan or number of participants before the tour. I understand that a refund cannot be guaranteed if I do not notify the team in advance.",
   policyTitle: "Booking policy",
   continue: "Continue",
   previewOnly: "Preview only — booking and checkout are disabled. Nothing you enter is sent or saved.",
@@ -139,6 +142,9 @@ const es: BookingCopy = {
   increase: (label) => `Uno más: ${label}`,
   groupLimit: (max) => `Hasta ${max} participantes por solicitud.`,
   scheduleTitle: "¿Cuándo te gustaría pedalear?",
+  sameDayTitle: "¿Quieres reservar para hoy?",
+  sameDayBody: "Para reservar para hoy, llámanos para confirmar la disponibilidad y evitar problemas con el tour.",
+  callForBooking: "Llámanos para reservar",
   preferredDate: "Fecha",
   preferredTime: "Hora de inicio",
   scheduleNote: "Elige la fecha y la hora de inicio que quieres reservar. La reserva se confirma cuando se verifique el pago.",
@@ -160,7 +166,7 @@ const es: BookingCopy = {
   edit: "Editar",
   noticeTitle: "Aviso importante sobre la reserva",
   notice: "La fecha y la hora de inicio indicadas son los datos de la reserva que vas a pagar. La confirmacion se muestra cuando se verifique el pago.",
-  acknowledge: "He revisado el tour, la fecha, la hora de inicio y los participantes.",
+  acknowledge: "He revisado el tour, la fecha, la hora de inicio y el número de participantes. Informaré a Etika Bikes de cualquier cambio de planes o del número de participantes antes del tour. Entiendo que no se puede garantizar el reembolso si no aviso al equipo con antelación.",
   policyTitle: "Política de reservas",
   continue: "Continuar",
   previewOnly: "Solo vista previa — las reservas y el pago están desactivados. No se envía ni se guarda lo que escribas.",
@@ -261,6 +267,9 @@ const ca: BookingCopy = {
   increase: (label) => `Un més: ${label}`,
   groupLimit: (max) => `Fins a ${max} participants per sol·licitud.`,
   scheduleTitle: "Quan t'agradaria pedalar?",
+  sameDayTitle: "Vols reservar per avui?",
+  sameDayBody: "Per reservar per avui, truca’ns per confirmar la disponibilitat i evitar problemes amb el tour.",
+  callForBooking: "Truca’ns per reservar",
   preferredDate: "Data",
   preferredTime: "Hora inicial",
   scheduleNote: "Tria la data i hora inicial que vols reservar. La reserva es confirma quan es verifica el pagament.",
@@ -282,7 +291,7 @@ const ca: BookingCopy = {
   edit: "Editar",
   noticeTitle: "Avís important sobre la reserva",
   notice: "La data i hora inicial indicades son les dades de la reserva que pagaras. La confirmacio es mostra quan es verifica el pagament.",
-  acknowledge: "He revisat el tour, la data, lhora inicial i els participants.",
+  acknowledge: "He revisat el tour, la data, l’hora d’inici i el nombre de participants. Informaré Etika Bikes de qualsevol canvi de plans o del nombre de participants abans del tour. Entenc que no es pot garantir el reemborsament si no aviso l’equip amb antelació.",
   policyTitle: "Política de reserves",
   continue: "Continuar",
   previewOnly: "Només vista prèvia — les reserves i el pagament estan desactivats. No s'envia ni es desa el que escriguis.",
@@ -393,3 +402,4 @@ export function formatDay(isoDate: string, locale: Locale): string {
     new Date(Date.UTC(year, month - 1, day)),
   );
 }
+

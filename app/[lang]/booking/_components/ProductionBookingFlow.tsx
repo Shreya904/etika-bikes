@@ -6,8 +6,11 @@ import type { Locale } from "@/i18n";
 import type { TourDetail } from "@/lib/tours";
 import { bookingCopy } from "@/lib/booking/copy";
 import { computeQuote } from "@/lib/booking/pricing";
-import { isPermittedTourStartTime, isSameDayBookingWithinFourHours, todayInBarcelona } from "@/lib/booking/core/schedule";
+import { isPermittedTourStartTime, todayInBarcelona } from "@/lib/booking/core/schedule";
 import { Container } from "@/components/ui/Container";
+import { CaneSection, FrameLines, NodeRule, WheelRings } from "@/components/decor/BikeDecor";
+import { ArrowIcon, BambooStalks } from "@/components/tours/TourOrnaments";
+import { getFullPath } from "@/lib/routes";
 
 type ConfigTour = {
   tourId: string;
@@ -130,6 +133,7 @@ export function ProductionBookingFlow({
     quote && quote.ok ? quote.quote.totalCents : 0;
   const total = formatMoney(totalCents, currency, locale);
   const today = todayInBarcelona();
+  const isSameDayBooking = requestedDate === today;
 
   const validateStep = (target: number) => {
     if (target === 0) {
@@ -140,7 +144,7 @@ export function ProductionBookingFlow({
       if (requestedDate < today) return t.errors.past_date;
       if (!requestedTime) return t.errors.required;
       if (!isPermittedTourStartTime(requestedTime)) return t.errors.time_window;
-      if (isSameDayBookingWithinFourHours(requestedDate, requestedTime)) return t.errors.too_soon;
+      if (isSameDayBooking) return t.errors.too_soon;
     }
     if (target === 2) {
       if (fullName.trim().length < 2) return t.errors.required;
@@ -292,15 +296,25 @@ export function ProductionBookingFlow({
               {step === 1 ? (
                 <>
                   <h2 className="text-3xl text-gray-900">{t.scheduleTitle}</h2>
-                  <div className="mt-7 grid gap-5 sm:grid-cols-2">
-                    <label className="text-sm uppercase tracking-[0.15em] text-primary-900">{t.preferredDate}
-                      <input type="date" min={today} value={requestedDate} onChange={(event) => setRequestedDate(event.target.value)} className={inputClass} />
-                    </label>
-                    <label className="text-sm uppercase tracking-[0.15em] text-primary-900">{t.preferredTime}
-                      <input type="time" min="10:00" max="18:00" step={300} value={requestedTime} onChange={(event) => setRequestedTime(event.target.value)} className={inputClass} />
-                    </label>
-                  </div>
-                  <p className="mt-6 rounded-2xl bg-bamboo-50 p-5 text-sm leading-relaxed text-gray-800">{t.scheduleNote}</p>
+                  <label className="mt-7 block max-w-sm text-sm uppercase tracking-[0.15em] text-primary-900">{t.preferredDate}
+                    <input type="date" min={today} value={requestedDate} onChange={(event) => setRequestedDate(event.target.value)} className={inputClass} />
+                  </label>
+                  {isSameDayBooking ? (
+                    <div role="status" className="mt-6 rounded-2xl border border-bamboo-300 bg-bamboo-50 p-6 text-gray-900">
+                      <h3 className="text-xl font-semibold text-primary-900">{t.sameDayTitle}</h3>
+                      <p className="mt-2 leading-relaxed">{t.sameDayBody}</p>
+                      <a href="tel:+34672778731" className="mt-5 inline-flex min-h-12 items-center justify-center rounded-full bg-primary-800 px-6 py-3 font-semibold text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-800">
+                        {t.callForBooking}: +34 672 778 731
+                      </a>
+                    </div>
+                  ) : (
+                    <>
+                      <label className="mt-5 block max-w-sm text-sm uppercase tracking-[0.15em] text-primary-900">{t.preferredTime}
+                        <input type="time" min="10:00" max="18:00" step={300} value={requestedTime} onChange={(event) => setRequestedTime(event.target.value)} className={inputClass} />
+                      </label>
+                      <p className="mt-6 rounded-2xl bg-bamboo-50 p-5 text-sm leading-relaxed text-gray-800">{t.scheduleNote}</p>
+                    </>
+                  )}
                 </>
               ) : null}
 
@@ -367,14 +381,14 @@ export function ProductionBookingFlow({
                 </div>
               ) : null}
 
-              <div className="mt-8 flex items-center justify-between gap-4">
+              {!(step === 1 && isSameDayBooking) ? <div className="mt-8 flex items-center justify-between gap-4">
                 {step > 0 ? (
                   <button type="button" onClick={() => setStep((current) => current - 1)} className="rounded-full border border-bamboo-300 px-6 py-3 text-sm text-gray-900">{t.back}</button>
                 ) : <span />}
                 <button type="submit" disabled={submitting || (previewOnly && step === 3)} className="rounded-full bg-primary-800 px-7 py-3 text-sm text-white disabled:opacity-60">
                   {submitting ? t.sending : step === 3 && !previewOnly ? t.pay(total) : step === 3 ? t.previewOnly : t.continue}
                 </button>
-              </div>
+              </div> : null}
             </div>
 
             <aside className="min-w-0 border-t border-bamboo-200 bg-white lg:border-l lg:border-t-0" aria-label={t.summary}>
@@ -415,10 +429,64 @@ function PriceRow({ label, value }: { label: string; value: string }) {
 
 function Unavailable({ locale, tour, title, body, cta }: { locale: Locale; tour: TourDetail; title: string; body: string; cta: string }) {
   return (
-    <Container maxWidth="xl" className="py-20 text-center">
-      <h1 className="text-4xl text-gray-900">{title}</h1>
-      <p className="mx-auto mt-5 max-w-xl text-lg text-gray-700">{body}</p>
-      <Link href={`/${locale}/contact?tour=${encodeURIComponent(tour.id)}`} className="mt-8 inline-flex rounded-full bg-primary-800 px-7 py-3 text-white">{cta}</Link>
-    </Container>
+    <main className="relative isolate min-h-[72vh] overflow-hidden bg-bamboo-50">
+      <BambooStalks className="pointer-events-none absolute -left-8 top-0 hidden h-[34rem] text-bamboo-200 lg:block" />
+      <Container maxWidth="2xl" className="relative py-12 sm:py-16 lg:py-24">
+        <div className="grid items-center gap-12 rounded-[2rem] border border-bamboo-200 bg-white p-6 shadow-[0_30px_70px_-42px_rgba(49,39,26,.5)] sm:p-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(22rem,.9fr)] lg:gap-8 lg:p-14">
+          <section className="relative z-10">
+            <p className="flex items-center gap-3 text-xs uppercase tracking-[0.22em] text-primary-800 sm:text-sm">
+              <span aria-hidden="true" className="h-px w-10 bg-primary-600" />
+              {tour.badge}
+            </p>
+            <p className="mt-7 text-sm uppercase tracking-[0.18em] text-secondary-700">{tour.title}</p>
+            <h1 className="mt-3 max-w-2xl text-balance text-4xl leading-[1.08] text-primary-900 sm:text-5xl lg:text-6xl">
+              {title}
+            </h1>
+            <div className="mt-6 max-w-xl">
+              <NodeRule />
+            </div>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-gray-700">{body}</p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-gray-700">
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary-600" />
+                {tour.duration}
+              </span>
+              {tour.price ? (
+                <span className="border-l border-bamboo-300 pl-5 text-primary-900">{tour.price}</span>
+              ) : null}
+            </div>
+
+            <div className="mt-9 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+              <Link
+                href={`${getFullPath("contact", locale)}?tour=${encodeURIComponent(tour.id)}`}
+                className="group inline-flex min-h-14 items-center gap-5 rounded-full bg-primary-800 py-1.5 pl-7 pr-2 text-base text-white transition-colors hover:bg-primary-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-700"
+              >
+                <span className="text-inherit">{cta}</span>
+                <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-primary-800 transition-transform duration-300 group-hover:translate-x-0.5">
+                  <ArrowIcon className="h-5 w-5 text-primary-800" />
+                </span>
+              </Link>
+              <Link
+                href={`/${locale}/${tour.slug}`}
+                className="inline-flex min-h-11 items-center text-sm text-primary-800 underline decoration-bamboo-400 underline-offset-4 transition-colors hover:text-primary-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-700"
+              >
+                {bookingCopy(locale).backToTour}
+              </Link>
+            </div>
+          </section>
+
+          <div className="relative mx-auto flex aspect-square w-full max-w-[32rem] items-center justify-center text-primary-800" aria-hidden="true">
+            <div className="absolute inset-[8%] rounded-full bg-bamboo-50" />
+            <WheelRings className="absolute inset-[3%] h-[94%] w-[94%] text-bamboo-300" />
+            <FrameLines className="relative z-10 w-[88%] text-primary-800" />
+            <CaneSection className="absolute bottom-[6%] right-[3%] z-20 h-24 w-24 text-bamboo-500 sm:h-32 sm:w-32" />
+            <div className="absolute bottom-[4%] left-[4%] rounded-full border border-bamboo-300 bg-white px-4 py-2 text-xs uppercase tracking-[0.17em] text-primary-900 shadow-sm sm:px-5 sm:py-3">
+              Etika Bikes
+            </div>
+          </div>
+        </div>
+      </Container>
+    </main>
   );
 }

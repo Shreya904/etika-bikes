@@ -1,5 +1,7 @@
 import { asset } from "@/lib/site-assets";
 import { Container } from "@/components/ui/Container";
+import { CaneSection, FrameLines, NodeRule, WheelRings } from "@/components/decor/BikeDecor";
+import { BambooStalks } from "@/components/tours/TourOrnaments";
 import { type Locale } from "@/i18n";
 import { ContactForm } from "./ContactForm";
 
@@ -346,33 +348,41 @@ export function ContactPage({ locale }: { locale: Locale }) {
       </section>
 
       {/* Call to Action */}
-      <section className="bg-primary-800 py-16 mb-16">
-        <Container maxWidth="2xl">
-          <div className="text-center text-white">
-            <h2 className="text-3xl font-bold lg:text-4xl">
-              {locale === "es" && "¿Listo para Conocer Etika Bikes?"}
-              {locale === "en" && "Ready to Discover Etika Bikes?"}
-              {locale === "ca" && "Preparat per Conèixer Etika Bikes?"}
-            </h2>
-            <div className="mx-auto mt-6 max-w-3xl space-y-4 text-lg text-primary-200">
+      <section className="relative isolate mb-16 overflow-hidden bg-primary-900 py-12 sm:py-16 lg:py-20">
+        <BambooStalks className="pointer-events-none absolute -left-8 top-0 hidden h-[34rem] text-primary-800 lg:block" />
+        <Container maxWidth="2xl" className="relative">
+          <div className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-primary-800 px-6 py-9 shadow-[0_30px_70px_-35px_rgba(0,0,0,.55)] sm:px-10 sm:py-12 lg:px-14 lg:py-14">
+            <div className="relative grid items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,.9fr)] lg:gap-6">
+              <div className="relative z-10 text-center text-white lg:text-left">
+                <p className="flex items-center justify-center gap-3 text-xs uppercase tracking-[0.22em] text-primary-200 sm:text-sm lg:justify-start">
+                  <span aria-hidden="true" className="h-px w-10 bg-primary-300" />
+                  Etika Bikes · Barcelona
+                </p>
+                <h2 className="mt-6 text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl">
+                  {locale === "es" && "¿Listo para Conocer Etika Bikes?"}
+                  {locale === "en" && "Ready to Discover Etika Bikes?"}
+                  {locale === "ca" && "Preparat per Conèixer Etika Bikes?"}
+                </h2>
+                <NodeRule className="mx-auto mt-5 w-28 lg:mx-0" />
+                <div className="mx-auto mt-6 max-w-2xl space-y-4 text-base leading-relaxed text-primary-200 sm:text-lg lg:mx-0">
               <p>
                 {locale === "es" &&
                   "Te esperamos en nuestro taller o tienda para que conozcas de cerca nuestras bicicletas artesanales de bambú."}
                 {locale === "en" &&
-                  "We&apos;re waiting for you at our workshop or store to discover our handmade bamboo bicycles up close."}
+                  "We're waiting for you at our workshop or store to discover our handmade bamboo bicycles up close."}
                 {locale === "ca" &&
-                  "T&apos;esperem al nostre taller o botiga perquè coneguis de prop les nostres bicicletes artesanals de bambú."}
+                  "T'esperem al nostre taller o botiga perquè coneguis de prop les nostres bicicletes artesanals de bambú."}
               </p>
-              <p className="text-xl font-semibold text-white">
+              <p className="text-lg font-semibold text-white sm:text-xl">
                 {locale === "es" && "¡Ven y prueba la diferencia del bambú!"}
                 {locale === "en" && "Come and feel the bamboo difference!"}
                 {locale === "ca" && "Vine i prova la diferència del bambú!"}
               </p>
             </div>
-            <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4 lg:justify-start">
               <a
                 href="tel:+34672778731"
-                className="inline-flex items-center gap-2 bg-white text-primary-800 px-6 py-3 rounded-lg font-semibold hover:bg-primary-50 transition-colors"
+                className="inline-flex min-h-14 w-full max-w-sm items-center justify-center gap-3 rounded-full bg-white px-6 py-3 font-semibold text-primary-800 shadow-sm transition-colors hover:bg-bamboo-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:w-auto"
               >
                 <svg
                   className="h-5 w-5"
@@ -391,7 +401,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
               </a>
               <a
                 href="mailto:flo@bamboobiketour.com"
-                className="inline-flex items-center gap-2 border-2 border-white text-white px-6 py-3 rounded-lg font-semibold hover:bg-white hover:text-primary-800 transition-colors"
+                className="inline-flex min-h-14 w-full max-w-sm items-center justify-center gap-3 rounded-full border border-white/80 px-6 py-3 font-semibold text-white transition-colors hover:border-white hover:bg-primary-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:w-auto"
               >
                 <svg
                   className="h-5 w-5"
@@ -408,6 +418,14 @@ export function ContactPage({ locale }: { locale: Locale }) {
                 </svg>
                 flo@bamboobiketour.com
               </a>
+                </div>
+              </div>
+              <div className="relative mx-auto flex aspect-square w-full max-w-[27rem] items-center justify-center text-bamboo-200" aria-hidden="true">
+                <div className="absolute inset-[8%] rounded-full bg-primary-900/35" />
+                <WheelRings className="absolute inset-[3%] h-[94%] w-[94%] text-bamboo-300/40" />
+                <FrameLines className="relative z-10 w-[88%] text-bamboo-100" />
+                <CaneSection className="absolute bottom-[4%] right-[1%] z-20 h-20 w-20 text-primary-300 sm:h-28 sm:w-28" />
+              </div>
             </div>
           </div>
         </Container>
