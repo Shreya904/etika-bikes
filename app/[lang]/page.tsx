@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { HomePage } from "@/src/components/pages/HomePage";
+import { HomePage } from "./_components/HomePage";
 import { type Locale, locales } from "@/i18n";
 
 const homeMetadata: Record<Locale, { title: string; description: string }> = {

@@ -20,10 +20,9 @@ import { ContactPage } from "@/components/pages/ContactPage";
 import { PushBikePage } from "@/components/pages/PushBikePage";
 import { BmxPage } from "@/components/pages/BmxPage";
 import { TricyclePage } from "@/components/pages/TricyclePage";
-import { CmsBikeDetailPage } from "./_components/CmsBikeDetailPage";
 import { BicyclesPageCms } from "@/components/pages/BicyclesPageCms";
 import { CmsBikeDetailPageCms } from "@/components/pages/CmsBikeDetailPageCms";
-import { BambooBikeToursPage } from "@/components/pages/BambooBikeToursPage";
+import { BambooBikeToursPage } from "./_components/BambooBikeToursPage";
 import { TourDetailPage } from "./_components/TourDetailPage";
 import { getAllTourSlugParams, getTourBySlug } from "@/lib/tours";
 import {
@@ -339,15 +338,6 @@ export default async function SlugPage({
       : [];
     return <CmsBikeDetailPageCms locale={locale} bike={cmsBikeDoc} gallery={gallery} />;
   }
-
-  const cmsBike = getBikeBySlug(slug, locale);
-
-  // Legacy hardcoded CMS bike pages remain as fallback content.
-  /*
-  if (cmsBike) {
-    return <CmsBikeDetailPage locale={locale} bike={cmsBike} />;
-  }
-  */
 
   // ── Unknown route: try fetching from live CMS by slug ────────────────────
   if (!routeKey) {

@@ -19,7 +19,6 @@
       }
     ],
     "paths": {
-      "@/compat/*": ["./compat-next/*"],
       "@/*": ["./*"]
     }
   },
@@ -33,9 +32,6 @@
   ],
   "exclude": [
     "node_modules",
-    "src/**",
-    "tests/**",
-    "vite.config.ts",
-    "vitest.config.ts"
+    "tests/**"
   ]
 }
