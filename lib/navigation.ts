@@ -11,29 +11,12 @@ export interface NavItem {
  */
 export const mainNavigation: NavItem[] = [
   {
-    labelKey: "home",
-    route: "home",
+    labelKey: "tours",
+    route: "bambooBikeTours",
   },
   {
-    labelKey: "ourCreations",
-    route: "creations",
-    children: [
-      {
-        labelKey: "bicycles",
-        route: "bicycles",
-      },
-      { labelKey: "frames", route: "frames", underConstruction: true },
-      {
-        labelKey: "selfBuildKits",
-        route: "selfBuildKits",
-        underConstruction: true,
-      },
-      {
-        labelKey: "accessories",
-        route: "accessories",
-        underConstruction: true,
-      },
-    ],
+    labelKey: "bicycles",
+    route: "bicycles",
   },
   {
     labelKey: "workshop",
@@ -53,10 +36,6 @@ export const mainNavigation: NavItem[] = [
       { labelKey: "aboutBamboo", route: "bambooMaterials" },
       { labelKey: "aboutFaq", route: "faq" },
     ],
-  },
-  {
-    labelKey: "tours",
-    route: "bambooBikeTours",
   },
   {
     labelKey: "contact",

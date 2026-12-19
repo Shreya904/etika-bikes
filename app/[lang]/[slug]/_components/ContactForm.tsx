@@ -41,6 +41,7 @@ const copy = {
     sending: "Enviando...",
     submit: "Enviar",
     success: "Mensaje enviado correctamente. Te responderemos pronto.",
+    emailWarning: "Tu mensaje se guardó, pero no se pudo enviar la notificación por correo.",
     errorGeneric: "No se pudo enviar el mensaje. Intentalo de nuevo.",
   },
   en: {
@@ -55,6 +56,7 @@ const copy = {
     sending: "Sending...",
     submit: "Send",
     success: "Message sent successfully. We will get back to you soon.",
+    emailWarning: "Your message was saved, but the email notification could not be sent.",
     errorGeneric: "The message could not be sent. Please try again.",
   },
   ca: {
@@ -69,6 +71,7 @@ const copy = {
     sending: "Enviant...",
     submit: "Enviar",
     success: "Missatge enviat correctament. Et respondrem aviat.",
+    emailWarning: "El missatge s'ha desat, però no s'ha pogut enviar la notificació per correu.",
     errorGeneric: "No s'ha pogut enviar el missatge. Torna-ho a provar.",
   },
 } as const;
@@ -130,6 +133,7 @@ export function ContactForm({ locale }: ContactFormProps) {
       const data = (await response.json().catch(() => null)) as {
         success?: boolean;
         error?: string;
+        emailSent?: boolean;
       } | null;
 
       if (!response.ok || !data?.success) {
@@ -137,7 +141,10 @@ export function ContactForm({ locale }: ContactFormProps) {
       }
 
       setForm(initialState);
-      setStatus({ type: "success", message: t.success });
+      setStatus({
+        type: "success",
+        message: data.emailSent === false ? t.emailWarning : t.success,
+      });
     } catch (error) {
       setStatus({
         type: "error",

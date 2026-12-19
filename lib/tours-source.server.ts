@@ -27,6 +27,7 @@ export async function getSiteTours(locale: Locale): Promise<SiteTours> {
     });
     if (response.ok) {
       const bundled = getTours(locale);
+      const bundledById = new Map(bundled.map((tour) => [tour.id, tour]));
       const tours = mapCmsTours(await response.json(), locale, (address, tourId) => {
         if (!address) return bundled.find((tour) => tour.id === tourId)?.image ?? "";
         if (address.startsWith("/") && !address.startsWith("/api/") && !address.startsWith("/media/")) {
@@ -38,10 +39,20 @@ export async function getSiteTours(locale: Locale): Promise<SiteTours> {
         const checkoutEnabled = isSiteBookingEnabled();
         value = {
           source: "cms",
-          tours: tours.map((tour) => ({
-            ...tour,
-            bookable: checkoutEnabled && tour.bookable === true,
-          })),
+          tours: tours.map((tour) => {
+            const fallbackTour = bundledById.get(tour.id);
+            const price = tour.price ?? fallbackTour?.price;
+            const bookingPricing = tour.bookingPricing ?? fallbackTour?.bookingPricing;
+            const hasPrice = Boolean(bookingPricing || price);
+            return {
+              ...tour,
+              ...(price ? { price } : {}),
+              ...(bookingPricing ? { bookingPricing } : {}),
+              // Saved catalogue tours remain bookable when the CMS omits its flag.
+              // Unknown CMS tours still need an explicit bookable flag and pricing.
+              bookable: checkoutEnabled && hasPrice && (tour.bookable === true || Boolean(fallbackTour)),
+            };
+          }),
         };
       }
       else console.warn(`CMS returned no usable tours for locale ${locale}; using the saved tour catalogue.`);
