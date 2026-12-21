@@ -6,7 +6,7 @@ import type { Locale } from "@/i18n";
 import type { TourDetail } from "@/lib/tours";
 import { bookingCopy } from "@/lib/booking/copy";
 import { computeQuote } from "@/lib/booking/pricing";
-import { isPermittedTourStartTime, todayInBarcelona } from "@/lib/booking/core/schedule";
+import { isPermittedTourStartTime, isSameDayBookingWithinFourHours, todayInBarcelona } from "@/lib/booking/core/schedule";
 import { Container } from "@/components/ui/Container";
 import { CaneSection, FrameLines, NodeRule, WheelRings } from "@/components/decor/BikeDecor";
 import { ArrowIcon, BambooStalks } from "@/components/tours/TourOrnaments";
@@ -134,6 +134,8 @@ export function ProductionBookingFlow({
   const total = formatMoney(totalCents, currency, locale);
   const today = todayInBarcelona();
   const isSameDayBooking = requestedDate === today;
+  const sameDayTooSoon = isSameDayBooking && requestedTime !== "" &&
+    isSameDayBookingWithinFourHours(requestedDate, requestedTime);
 
   const validateStep = (target: number) => {
     if (target === 0) {
@@ -144,7 +146,7 @@ export function ProductionBookingFlow({
       if (requestedDate < today) return t.errors.past_date;
       if (!requestedTime) return t.errors.required;
       if (!isPermittedTourStartTime(requestedTime)) return t.errors.time_window;
-      if (isSameDayBooking) return t.errors.too_soon;
+      if (isSameDayBooking && isSameDayBookingWithinFourHours(requestedDate, requestedTime)) return t.errors.too_soon;
     }
     if (target === 2) {
       if (fullName.trim().length < 2) return t.errors.required;
@@ -299,7 +301,14 @@ export function ProductionBookingFlow({
                   <label className="mt-7 block max-w-sm text-sm uppercase tracking-[0.15em] text-primary-900">{t.preferredDate}
                     <input type="date" min={today} value={requestedDate} onChange={(event) => setRequestedDate(event.target.value)} className={inputClass} />
                   </label>
-                  {isSameDayBooking ? (
+                  <label className="mt-5 block max-w-sm text-sm uppercase tracking-[0.15em] text-primary-900">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span>{t.preferredTime}</span>
+                      <span className="text-xs normal-case tracking-normal text-gray-600">{t.barcelonaTime}</span>
+                    </span>
+                    <input type="time" min="10:00" max="18:00" step={300} value={requestedTime} onChange={(event) => setRequestedTime(event.target.value)} className={inputClass} />
+                  </label>
+                  {sameDayTooSoon ? (
                     <div role="status" className="mt-6 rounded-2xl border border-bamboo-300 bg-bamboo-50 p-6 text-gray-900">
                       <h3 className="text-xl font-semibold text-primary-900">{t.sameDayTitle}</h3>
                       <p className="mt-2 leading-relaxed">{t.sameDayBody}</p>
@@ -307,14 +316,8 @@ export function ProductionBookingFlow({
                         {t.callForBooking}: +34 672 778 731
                       </a>
                     </div>
-                  ) : (
-                    <>
-                      <label className="mt-5 block max-w-sm text-sm uppercase tracking-[0.15em] text-primary-900">{t.preferredTime}
-                        <input type="time" min="10:00" max="18:00" step={300} value={requestedTime} onChange={(event) => setRequestedTime(event.target.value)} className={inputClass} />
-                      </label>
-                      <p className="mt-6 rounded-2xl bg-bamboo-50 p-5 text-sm leading-relaxed text-gray-800">{t.scheduleNote}</p>
-                    </>
-                  )}
+                  ) : null}
+                  <p className="mt-6 rounded-2xl bg-bamboo-50 p-5 text-sm leading-relaxed text-gray-800">{t.scheduleNote}</p>
                 </>
               ) : null}
 
@@ -381,14 +384,14 @@ export function ProductionBookingFlow({
                 </div>
               ) : null}
 
-              {!(step === 1 && isSameDayBooking) ? <div className="mt-8 flex items-center justify-between gap-4">
+              <div className="mt-8 flex items-center justify-between gap-4">
                 {step > 0 ? (
                   <button type="button" onClick={() => setStep((current) => current - 1)} className="rounded-full border border-bamboo-300 px-6 py-3 text-sm text-gray-900">{t.back}</button>
                 ) : <span />}
-                <button type="submit" disabled={submitting || (previewOnly && step === 3)} className="rounded-full bg-primary-800 px-7 py-3 text-sm text-white disabled:opacity-60">
+                <button type="submit" disabled={submitting || (previewOnly && step === 3) || (step === 1 && sameDayTooSoon)} className="rounded-full bg-primary-800 px-7 py-3 text-sm text-white disabled:opacity-60">
                   {submitting ? t.sending : step === 3 && !previewOnly ? t.pay(total) : step === 3 ? t.previewOnly : t.continue}
                 </button>
-              </div> : null}
+              </div>
             </div>
 
             <aside className="min-w-0 border-t border-bamboo-200 bg-white lg:border-l lg:border-t-0" aria-label={t.summary}>

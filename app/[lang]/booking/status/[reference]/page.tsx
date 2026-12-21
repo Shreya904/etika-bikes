@@ -29,6 +29,7 @@ export default async function BookingStatusPage({
       reference={reference}
       token={search.t ?? ""}
       cancelled={search.from === "cancelled"}
+      checkoutReturn={search.from === "checkout"}
     />
   );
 }

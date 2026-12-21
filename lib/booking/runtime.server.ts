@@ -439,7 +439,9 @@ export async function handleStripeWebhook(rawBody: string, signature: string | n
     const record = await bookings.findOne({ reference });
     if (!record) throw new Error("Booking record not found");
 
-    if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type!)) {
+    if (event.type === "checkout.session.completed" && object["payment_status"] !== "paid") {
+      await bookings.updateOne({ reference, paymentStatus: { $ne: "paid" } }, { $set: { paymentStatus: "processing", updatedAt: new Date() } });
+    } else if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type!)) {
       if (object["payment_status"] === "paid" || event.type === "checkout.session.async_payment_succeeded") {
         const paymentIntent = object["payment_intent"];
         const paymentIntentId = typeof paymentIntent === "string" ? paymentIntent : undefined;

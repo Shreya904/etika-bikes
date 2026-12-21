@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Locale } from "@/i18n";
 import { bookingCopy } from "@/lib/booking/copy";
@@ -12,19 +12,22 @@ export function BookingStatus({
   reference,
   token,
   cancelled,
+  checkoutReturn,
 }: {
   locale: Locale;
   reference: string;
   token: string;
   cancelled?: boolean;
+  checkoutReturn?: boolean;
 }) {
   const t = bookingCopy(locale);
   const [booking, setBooking] = useState<PublicBooking | null>(null);
   const [unreachable, setUnreachable] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [confirmationWaitExpired, setConfirmationWaitExpired] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setUnreachable(false);
     setNotFound(false);
     try {
@@ -45,11 +48,33 @@ export function BookingStatus({
     } catch {
       setUnreachable(true);
     }
-  };
+  }, [reference, token]);
 
   useEffect(() => {
     void load();
-  }, [reference, token]);
+  }, [load]);
+
+  useEffect(() => {
+    if (!checkoutReturn || !["unpaid", "processing"].includes(booking?.paymentStatus ?? "")) return;
+
+    let active = true;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = () => {
+      timer = setTimeout(async () => {
+        attempts += 1;
+        await load();
+        if (!active) return;
+        if (attempts >= 15) setConfirmationWaitExpired(true);
+        else poll();
+      }, 2_000);
+    };
+    poll();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [booking?.paymentStatus, checkoutReturn, load]);
 
   const retry = async () => {
     setRetrying(true);
@@ -91,7 +116,13 @@ export function BookingStatus({
 
   let heading = t.status.receivedTitle;
   let body = t.status.receivedBody;
-  if (cancelled || booking.paymentStatus === "unpaid") {
+  if (cancelled) {
+    heading = t.status.cancelledCheckoutTitle;
+    body = t.status.cancelledCheckoutBody;
+  } else if (booking.paymentStatus === "processing" || (checkoutReturn && booking.paymentStatus === "unpaid")) {
+    heading = t.status.processingTitle;
+    body = confirmationWaitExpired ? t.status.processingLate : t.status.processingBody;
+  } else if (booking.paymentStatus === "unpaid") {
     heading = t.status.cancelledCheckoutTitle;
     body = t.status.cancelledCheckoutBody;
   } else if (booking.paymentStatus === "payment_failed") {
@@ -128,7 +159,7 @@ export function BookingStatus({
           ) : null}
         </dl>
 
-        {booking.canRetryPayment ? (
+        {booking.canRetryPayment && !(checkoutReturn && booking.paymentStatus === "unpaid") ? (
           <button type="button" disabled={retrying} onClick={() => void retry()} className="mt-7 rounded-full bg-primary-800 px-7 py-3 text-white disabled:opacity-60">
             {retrying ? t.sending : t.status.retry}
           </button>

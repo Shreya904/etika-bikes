@@ -35,6 +35,7 @@ export function getWhatsAppBusinessNumber(): string | null {
 }
 
 export function getBookingApiBaseUrl(): string {
+  // The tour catalogue is an external content API; booking state stays in MongoDB.
   const override = process.env["BOOKING_API_BASE_URL"]?.trim();
   return (override || getServerCmsBaseUrl()).replace(/\/$/, "");
 }
