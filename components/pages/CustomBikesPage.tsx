@@ -142,7 +142,7 @@ export function CustomBikesPage({ locale }: { locale: Locale }) {
               />
               <div className="mask-reveal relative aspect-4/3 overflow-hidden rounded-[2rem] rounded-br-[5rem] bg-bamboo-100 lg:rounded-br-[10rem]">
                 <Image
-                  src={asset("/assets/Handmade.png")}
+                  src={asset("/assets/handmade.png")}
                   alt="Bamboo bicycle workshop craftsmanship"
                   width={1280}
                   height={960}

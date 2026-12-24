@@ -380,7 +380,7 @@ export function HomePage({ locale }: { locale: Locale }) {
               />
               <div className="mask-reveal relative aspect-4/3 overflow-hidden rounded-[2rem] rounded-bl-[6rem] bg-bamboo-100 lg:rounded-bl-[12rem]">
                 <Image
-                  src={asset("/assets/Handmade.png")}
+                  src={asset("/assets/handmade.png")}
                   alt={t.craftsmanship.imageAlt}
                   width={800}
                   height={600}
